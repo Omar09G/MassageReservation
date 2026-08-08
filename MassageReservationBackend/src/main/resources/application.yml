@@ -1,0 +1,116 @@
+spring:
+  application:
+    name: massage-reservation-backend
+  jackson:
+    time-zone: America/Mexico_City
+    serialization:
+      write-dates-as-timestamps: false
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/massage_reservation}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      idle-timeout: 30000
+      max-lifetime: 1800000
+      connection-timeout: 30000
+      transaction-isolation: TRANSACTION_READ_COMMITTED
+      auto-commit: false
+      pool-name: MassageReservationHikariCP
+      data-source-properties:
+        TimeZone: America/Mexico_City
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: massage_reservation
+        jdbc:
+          time_zone: America/Mexico_City
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 5s
+      lettuce:
+        pool:
+          max-active: 16
+          max-idle: 8
+          min-idle: 2
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:reservation}
+    password: ${RABBITMQ_PASSWORD:reservation}
+
+server:
+  port: ${SERVER_PORT:8080}
+
+app:
+  timezone: America/Mexico_City
+  security:
+    cors:
+      allowed-origins:
+        - ${CORS_ALLOWED_ORIGIN:http://localhost:3000}
+      allowed-methods:
+        - GET
+        - POST
+        - PUT
+        - PATCH
+        - DELETE
+        - OPTIONS
+      allowed-headers:
+        - Authorization
+        - Content-Type
+      exposed-headers:
+        - Authorization
+        - X-Trace-Id
+      allow-credentials: true
+    jwt:
+      access-token-expiration: 24h
+      refresh-token-expiration: 2d
+      access-public-key-path: classpath:keys/jwt-public.pem
+      access-private-key-path: classpath:keys/jwt-private.pem
+      refresh-public-key-path: classpath:keys/refresh-public.pem
+      refresh-private-key-path: classpath:keys/refresh-private.pem
+      issuer: massage-reservation
+      single-session-per-user: true
+      reuse-active-session: false
+    rate-limit:
+      login:
+        max-attempts: 500
+        window: 1m
+      refresh:
+        max-attempts: 1000
+        window: 1m
+      register:
+        max-attempts: 1000
+        window: 1h
+  cache:
+    catalogs-ttl: 1h
+
+logging:
+  level:
+    root: INFO
+    com.gago.personabalance: DEBUG
+    org.springframework.web: DEBUG
+    org.springframework.security: DEBUG
+    org.springframework.transaction: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.orm.jdbc.bind: TRACE
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+    com.zaxxer.hikari: INFO
+    com.zaxxer.hikari.HikariConfig: DEBUG
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when_authorized

@@ -1,0 +1,134 @@
+# Infraestructura local para Massage Reservation
+# Uso con Podman:
+#   cd DB
+#   podman compose up -d
+#   podman compose --profile tools up -d   # incluye Redis Commander
+#
+# En Fedora/rootless Podman, :Z en volumenes aplica contexto SELinux correcto.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: massage-reservation-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_BOOTSTRAP_DB:-postgres}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8"
+      TZ: America/Mexico_City
+      PGTZ: America/Mexico_City
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./00_create_database_postgresql.sql:/docker-entrypoint-initdb.d/00_create_database_postgresql.sql:ro,Z
+      - ./01_schema_postgresql.sql:/docker-entrypoint-initdb.d/01_schema_postgresql.sql:ro,Z
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_BOOTSTRAP_DB:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - massage-reservation-network
+    logging:
+      driver: k8s-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+  rabbitmq:
+    image: docker.io/rabbitmq:3.13-management-alpine
+    container_name: reservation-rabbitmq
+    restart: unless-stopped
+    hostname: reservation-rabbit
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-reservation}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-reservation}
+      RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_VHOST:-/}
+      TZ: America/Mexico_City
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_MGMT_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+      - ./docker/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro,Z
+      - ./docker/rabbitmq-definitions.json:/etc/rabbitmq/definitions.json:ro,Z
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks:
+      - massage-reservation-network
+    logging:
+      driver: k8s-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+  redis:
+    image: docker.io/library/redis:7-alpine
+    container_name: reservation-redis
+    restart: unless-stopped
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - allkeys-lru
+      - --tcp-keepalive
+      - "60"
+    environment:
+      TZ: America/Mexico_City
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    networks:
+      - massage-reservation-network
+    logging:
+      driver: k8s-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  redis-commander:
+    image: docker.io/rediscommander/redis-commander:latest
+    container_name: reservation-redis-ui
+    restart: unless-stopped
+    environment:
+      REDIS_HOSTS: local:redis:6379
+      TZ: America/Mexico_City
+    ports:
+      - "${REDIS_UI_PORT:-8086}:8081"
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - massage-reservation-network
+    volumes:
+      - redis_commander_data:/data
+    profiles:
+      - tools
+volumes:
+  postgres_data:
+  rabbitmq_data:
+  redis_data:
+  redis_commander_data:
+
+networks:
+  massage-reservation-network:
+    driver: bridge

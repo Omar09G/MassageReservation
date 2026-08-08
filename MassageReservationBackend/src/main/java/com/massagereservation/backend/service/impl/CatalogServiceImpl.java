@@ -1,0 +1,229 @@
+package com.massagereservation.backend.service.impl;
+
+import com.massagereservation.backend.dto.request.CatalogUpsertRequest;
+import com.massagereservation.backend.dto.response.CatalogItemResponse;
+import com.massagereservation.backend.entity.*;
+import com.massagereservation.backend.enums.CatalogType;
+import com.massagereservation.backend.exception.BusinessException;
+import com.massagereservation.backend.exception.ResourceNotFoundException;
+import com.massagereservation.backend.repository.*;
+import com.massagereservation.backend.service.catalog.CatalogService;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+public class CatalogServiceImpl implements CatalogService {
+
+    private final UserTypeCatalogRepository userTypeCatalogRepository;
+    private final UserStatusCatalogRepository userStatusCatalogRepository;
+    private final DayOfWeekCatalogRepository dayOfWeekCatalogRepository;
+    private final ServiceLocationTypeCatalogRepository serviceLocationTypeCatalogRepository;
+    private final ReservationStatusCatalogRepository reservationStatusCatalogRepository;
+    private final NotificationChannelCatalogRepository notificationChannelCatalogRepository;
+    private final NotificationStatusCatalogRepository notificationStatusCatalogRepository;
+    private final MassageCategoryCatalogRepository massageCategoryCatalogRepository;
+    private final SystemSettingRepository systemSettingRepository;
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<CatalogItemResponse> listCatalog(CatalogType type) {
+        return switch (type) {
+            case USER_TYPE -> userTypeCatalogRepository.findAll().stream().map(this::mapUserType).toList();
+            case USER_STATUS -> userStatusCatalogRepository.findAll().stream().map(this::mapUserStatus).toList();
+            case DAY_OF_WEEK -> dayOfWeekCatalogRepository.findAll().stream().map(this::mapDay).toList();
+            case SERVICE_LOCATION_TYPE ->
+                serviceLocationTypeCatalogRepository.findAll().stream().map(this::mapServiceLocation).toList();
+            case RESERVATION_STATUS ->
+                reservationStatusCatalogRepository.findAll().stream().map(this::mapReservationStatus).toList();
+            case NOTIFICATION_CHANNEL ->
+                notificationChannelCatalogRepository.findAll().stream().map(this::mapNotificationChannel).toList();
+            case NOTIFICATION_STATUS ->
+                notificationStatusCatalogRepository.findAll().stream().map(this::mapNotificationStatus).toList();
+            case MASSAGE_CATEGORY ->
+                massageCategoryCatalogRepository.findAll().stream().map(this::mapMassageCategory).toList();
+            case SYSTEM_SETTING -> systemSettingRepository.findAll().stream().map(this::mapSystemSetting).toList();
+        };
+    }
+
+    @Override
+    @Transactional
+    public CatalogItemResponse create(CatalogType type, CatalogUpsertRequest request, String traceId) {
+        return switch (type) {
+            case USER_TYPE -> mapUserType(userTypeCatalogRepository.save(applyBase(new UserTypeCatalog(), request)));
+            case USER_STATUS ->
+                mapUserStatus(userStatusCatalogRepository.save(applyBase(new UserStatusCatalog(), request)));
+            case DAY_OF_WEEK -> {
+                DayOfWeekCatalog entity = new DayOfWeekCatalog();
+                entity.setCode(required(request.code(), "code"));
+                entity.setName(required(request.name(), "name"));
+                entity.setIsoDayNumber(request.isoDayNumber());
+                yield mapDay(dayOfWeekCatalogRepository.save(entity));
+            }
+            case SERVICE_LOCATION_TYPE -> mapServiceLocation(
+                    serviceLocationTypeCatalogRepository.save(applyBase(new ServiceLocationTypeCatalog(), request)));
+            case RESERVATION_STATUS -> {
+                ReservationStatusCatalog entity = applyBase(new ReservationStatusCatalog(), request);
+                entity.setTerminal(Boolean.TRUE.equals(request.active()));
+                yield mapReservationStatus(reservationStatusCatalogRepository.save(entity));
+            }
+            case NOTIFICATION_CHANNEL -> mapNotificationChannel(
+                    notificationChannelCatalogRepository.save(applyBase(new NotificationChannelCatalog(), request)));
+            case NOTIFICATION_STATUS -> mapNotificationStatus(
+                    notificationStatusCatalogRepository.save(applyBase(new NotificationStatusCatalog(), request)));
+            case MASSAGE_CATEGORY -> mapMassageCategory(
+                    massageCategoryCatalogRepository.save(applyBase(new MassageCategoryCatalog(), request)));
+            case SYSTEM_SETTING -> {
+                SystemSetting entity = new SystemSetting();
+                entity.setSettingKey(required(request.settingKey(), "settingKey"));
+                entity.setSettingValue(required(request.settingValue(), "settingValue"));
+                entity.setDescription(request.description());
+                yield mapSystemSetting(systemSettingRepository.save(entity));
+            }
+        };
+    }
+
+    @Override
+    @Transactional
+    public CatalogItemResponse update(CatalogType type, Long itemId, CatalogUpsertRequest request, String traceId) {
+        return switch (type) {
+            case USER_TYPE -> mapUserType(
+                    userTypeCatalogRepository.save(applyBase(fetch(userTypeCatalogRepository, itemId), request)));
+            case USER_STATUS -> mapUserStatus(
+                    userStatusCatalogRepository.save(applyBase(fetch(userStatusCatalogRepository, itemId), request)));
+            case DAY_OF_WEEK -> {
+                DayOfWeekCatalog entity = fetch(dayOfWeekCatalogRepository, itemId);
+                entity.setCode(required(request.code(), "code"));
+                entity.setName(required(request.name(), "name"));
+                entity.setIsoDayNumber(request.isoDayNumber());
+                yield mapDay(dayOfWeekCatalogRepository.save(entity));
+            }
+            case SERVICE_LOCATION_TYPE -> mapServiceLocation(serviceLocationTypeCatalogRepository
+                    .save(applyBase(fetch(serviceLocationTypeCatalogRepository, itemId), request)));
+            case RESERVATION_STATUS -> {
+                ReservationStatusCatalog entity = applyBase(fetch(reservationStatusCatalogRepository, itemId), request);
+                if (request.active() != null) {
+                    entity.setTerminal(request.active());
+                }
+                yield mapReservationStatus(reservationStatusCatalogRepository.save(entity));
+            }
+            case NOTIFICATION_CHANNEL -> mapNotificationChannel(notificationChannelCatalogRepository
+                    .save(applyBase(fetch(notificationChannelCatalogRepository, itemId), request)));
+            case NOTIFICATION_STATUS -> mapNotificationStatus(notificationStatusCatalogRepository
+                    .save(applyBase(fetch(notificationStatusCatalogRepository, itemId), request)));
+            case MASSAGE_CATEGORY -> mapMassageCategory(massageCategoryCatalogRepository
+                    .save(applyBase(fetch(massageCategoryCatalogRepository, itemId), request)));
+            case SYSTEM_SETTING -> {
+                SystemSetting entity = fetch(systemSettingRepository, itemId);
+                entity.setSettingKey(required(request.settingKey(), "settingKey"));
+                entity.setSettingValue(required(request.settingValue(), "settingValue"));
+                entity.setDescription(request.description());
+                yield mapSystemSetting(systemSettingRepository.save(entity));
+            }
+        };
+    }
+
+    @Override
+    @Transactional
+    public void delete(CatalogType type, Long itemId, String traceId) {
+        switch (type) {
+            case USER_TYPE -> userTypeCatalogRepository.delete(fetch(userTypeCatalogRepository, itemId));
+            case USER_STATUS -> userStatusCatalogRepository.delete(fetch(userStatusCatalogRepository, itemId));
+            case DAY_OF_WEEK -> dayOfWeekCatalogRepository.delete(fetch(dayOfWeekCatalogRepository, itemId));
+            case SERVICE_LOCATION_TYPE ->
+                serviceLocationTypeCatalogRepository.delete(fetch(serviceLocationTypeCatalogRepository, itemId));
+            case RESERVATION_STATUS ->
+                reservationStatusCatalogRepository.delete(fetch(reservationStatusCatalogRepository, itemId));
+            case NOTIFICATION_CHANNEL ->
+                notificationChannelCatalogRepository.delete(fetch(notificationChannelCatalogRepository, itemId));
+            case NOTIFICATION_STATUS ->
+                notificationStatusCatalogRepository.delete(fetch(notificationStatusCatalogRepository, itemId));
+            case MASSAGE_CATEGORY ->
+                massageCategoryCatalogRepository.delete(fetch(massageCategoryCatalogRepository, itemId));
+            case SYSTEM_SETTING -> systemSettingRepository.delete(fetch(systemSettingRepository, itemId));
+        }
+    }
+
+    private <T> T fetch(org.springframework.data.jpa.repository.JpaRepository<T, Long> repository, Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Registro de catálogo no encontrado"));
+    }
+
+    private <T extends BaseCodeCatalogEntity> T applyBase(T entity, CatalogUpsertRequest request) {
+        entity.setCode(required(request.code(), "code"));
+        entity.setName(required(request.name(), "name"));
+        entity.setDescription(request.description());
+        if (entity instanceof UserTypeCatalog userTypeCatalog && request.active() != null) {
+            userTypeCatalog.setActive(request.active());
+        }
+        if (entity instanceof UserStatusCatalog userStatusCatalog && request.active() != null) {
+            userStatusCatalog.setActive(request.active());
+        }
+        if (entity instanceof MassageCategoryCatalog massageCategoryCatalog && request.active() != null) {
+            massageCategoryCatalog.setActive(request.active());
+        }
+        return entity;
+    }
+
+    private String required(String value, String field) {
+        if (value == null || value.isBlank()) {
+            throw new BusinessException("CATALOG_FIELD_REQUIRED", "El campo " + field + " es obligatorio",
+                    HttpStatus.BAD_REQUEST);
+        }
+        return value;
+    }
+
+    private CatalogItemResponse mapUserType(UserTypeCatalog entity) {
+        return CatalogItemResponse.builder().id(entity.getUserTypeId()).code(entity.getCode()).name(entity.getName())
+                .description(entity.getDescription()).active(entity.getActive()).build();
+    }
+
+    private CatalogItemResponse mapUserStatus(UserStatusCatalog entity) {
+        return CatalogItemResponse.builder().id(entity.getUserStatusId()).code(entity.getCode()).name(entity.getName())
+                .description(entity.getDescription()).active(entity.getActive()).build();
+    }
+
+    private CatalogItemResponse mapDay(DayOfWeekCatalog entity) {
+        return CatalogItemResponse.builder().id(entity.getDayOfWeekId()).code(entity.getCode()).name(entity.getName())
+                .isoDayNumber(entity.getIsoDayNumber()).build();
+    }
+
+    private CatalogItemResponse mapServiceLocation(ServiceLocationTypeCatalog entity) {
+        return CatalogItemResponse.builder().id(entity.getServiceLocationTypeId()).code(entity.getCode())
+                .name(entity.getName())
+                .description(entity.getDescription()).build();
+    }
+
+    private CatalogItemResponse mapReservationStatus(ReservationStatusCatalog entity) {
+        return CatalogItemResponse.builder().id(entity.getReservationStatusId()).code(entity.getCode())
+                .name(entity.getName())
+                .description(entity.getDescription()).active(entity.getTerminal()).build();
+    }
+
+    private CatalogItemResponse mapNotificationChannel(NotificationChannelCatalog entity) {
+        return CatalogItemResponse.builder().id(entity.getNotificationChannelId()).code(entity.getCode())
+                .name(entity.getName())
+                .description(entity.getDescription()).build();
+    }
+
+    private CatalogItemResponse mapNotificationStatus(NotificationStatusCatalog entity) {
+        return CatalogItemResponse.builder().id(entity.getNotificationStatusId()).code(entity.getCode())
+                .name(entity.getName())
+                .description(entity.getDescription()).build();
+    }
+
+    private CatalogItemResponse mapMassageCategory(MassageCategoryCatalog entity) {
+        return CatalogItemResponse.builder().id(entity.getMassageCategoryId()).code(entity.getCode())
+                .name(entity.getName())
+                .description(entity.getDescription()).active(entity.getActive()).build();
+    }
+
+    private CatalogItemResponse mapSystemSetting(SystemSetting entity) {
+        return CatalogItemResponse.builder().id(entity.getSettingId()).settingKey(entity.getSettingKey())
+                .settingValue(entity.getSettingValue())
+                .description(entity.getDescription()).build();
+    }
+}

@@ -1,0 +1,74 @@
+@baseUrl = http://localhost:8080
+@accessToken = eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxIiwicGVybWlzc2lvbnMiOlsiVVNFUlMuVVBEQVRFX1NFTEYiLCJOT1RJRklDQVRJT05TLlZJRVdfT1dOIiwiUkVTRVJWQVRJT05TLkNSRUFURSIsIlVTRVJTLlZJRVdfU0VMRiIsIkFETUlOLk1BTkFHRV9BTEwiLCJSRVNFUlZBVElPTlMuVklFV19PV04iLCJUSEVSQVBJU1RfQVZBSUxBQklMSVRZLk1BTkFHRSIsIkNBVEFMT0dTLlJFQUQiLCJBVURJVC5WSUVXX0FMTCIsIkFVVEguTE9HSU4iLCJSRVNFUlZBVElPTlMuUkVTQ0hFRFVMRSIsIlJFU0VSVkFUSU9OUy5DQU5DRUwiLCJSRVNFUlZBVElPTlMuQVBQUk9WRSJdLCJyb2xlcyI6WyJST0xFX0FETUlOIl0sImlzcyI6Im1hc3NhZ2UtcmVzZXJ2YXRpb24iLCJ1c2VyVHlwZSI6IkFETUlOSVNUUkFUT1IiLCJzZXNzaW9uSWQiOiI1ZGU5YTcxNi1jMWU0LTRjYjctYmJmZC1lYTg5YmY3ZDk1NjQiLCJleHAiOjE3ODYzMDIxNzgsInRva2VuVHlwZSI6IkFDQ0VTUyIsImlhdCI6MTc4NjIxNTc3OCwianRpIjoiMGViMDQ3ODAtOGZhYy00NGQ3LTljMWYtOTI3YTE4YTUwNDQ2IiwiZW1haWwiOiJhZG1pbkBtYXNzYWdlLmxvY2FsIn0.hNkxPeKaXcyb1fjP5CL1AQGzl06SjMOAIWBNvvOm-D6lsYkzc0-_z8e2tvJbBXYRAHJr9DNaehl2LqD8QRE8cJZibGy1NrBtzFFOmUtq-gRMJjsPnlajev6zmXwNzLQ9zHbY1BGZNeErCaiFtAdcujnefFmGUg_wuR7xwq-d4pLNB84Cfkd6lZb07SUStHJO7V984mYkmkEn74alyGVbAyR4W9Jpf-313T4D2nZxcj8FEj9Vq0fOvsY8WsxMAtAuKijeA6rDMLmPcjhetRx7lkAdCebGr_vhrITFLknxkQVhneWyJkUBKs_H5F7Iv2G7dhiUhk_05J3NjYFrMe6HrA
+@refreshToken = eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxIiwicGVybWlzc2lvbnMiOlsiVVNFUlMuVVBEQVRFX1NFTEYiLCJOT1RJRklDQVRJT05TLlZJRVdfT1dOIiwiUkVTRVJWQVRJT05TLkNSRUFURSIsIlVTRVJTLlZJRVdfU0VMRiIsIkFETUlOLk1BTkFHRV9BTEwiLCJSRVNFUlZBVElPTlMuVklFV19PV04iLCJUSEVSQVBJU1RfQVZBSUxBQklMSVRZLk1BTkFHRSIsIkNBVEFMT0dTLlJFQUQiLCJBVURJVC5WSUVXX0FMTCIsIkFVVEguTE9HSU4iLCJSRVNFUlZBVElPTlMuUkVTQ0hFRFVMRSIsIlJFU0VSVkFUSU9OUy5DQU5DRUwiLCJSRVNFUlZBVElPTlMuQVBQUk9WRSJdLCJyb2xlcyI6WyJST0xFX0FETUlOIl0sImlzcyI6Im1hc3NhZ2UtcmVzZXJ2YXRpb24iLCJ1c2VyVHlwZSI6IkFETUlOSVNUUkFUT1IiLCJzZXNzaW9uSWQiOiJmMGZlZmJlYS1mNzk3LTQ3MDQtYmQwZi1mOTRiOTE3MDE4ZmMiLCJleHAiOjE3ODYzODIwMDEsInRva2VuVHlwZSI6IlJFRlJFU0giLCJpYXQiOjE3ODYyMDkyMDEsImp0aSI6ImFjZGRjOTEzLTJiMTItNDJlNy1hYTI1LWZkYTY0NDZhOTAxNCIsImVtYWlsIjoiYWRtaW5AbWFzc2FnZS5sb2NhbCJ9.Nbjp57Arq7_1xQcd90b11jqD7ZhHKjaSVXpQDO1U-PGuxxWaVlJXG2u4470QZB-rbWPbpLFE4zbvWAs3bAejDFxJcxFMbKtnIcGELlljBIOG3BcI0nQnBAu6zj062xF9DjFc1R7N_DAjPhSu2lHrkB2RcWcqsOnguw9VZ5VnfDrw_Wta4NZM8vK_9kOQYAY2lUyPM8J4M-67eYIuh8wgepCAwUvxOLaIpBalC3QH1lI96pnV9D3l2ygSnknTEvMZ5jartG5Ib-Nab7cTXj2Dv_muBH8IJz_lhYhDd995WTZ4HoPYUUZJYtH1ZjdDpZKhTQf2v4WXuPO1oRzMMf8mLA
+@userId = REPLACE_WITH_USER_UUID
+@roleId = REPLACE_WITH_ROLE_UUID
+@permissionId = REPLACE_WITH_PERMISSION_UUID
+
+####Create a new user
+POST {{baseUrl}}/api/v1/users
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+    "email": "admin@massage.local",
+    "password": "omar090",
+    "firstName": "Omar",
+    "lastName": "Garcia",
+    "phoneNumber": "1234567890",
+    "birthDate": "2000-01-01"
+
+}
+
+###LOGIN USER OMAR 
+POST {{baseUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+    "email": "admin@massage.local",
+    "password": "noemi123"
+}
+
+
+###LOGIN ADMIN
+POST {{baseUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+    "email": "admin@massage.local",
+    "password": "noemi123"
+}
+
+
+
+####Register a new user
+POST {{baseUrl}}/api/v1/auth/register
+Content-Type: application/json
+
+{
+    "email": "noemi@massage.local",
+    "password": "noemi123",
+    "firstName": "Noemi",
+    "lastName": "Bautista",
+    "phoneNumber": "1234567890",
+    "birthDate": "2000-01-01"
+}
+
+#####CATALOGS
+###Get all catalogs
+GET {{baseUrl}}/api/v1/catalogs/USER_STATUS
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+
+####GET RESERVATIONS ME
+GET {{baseUrl}}/api/v1/reservations/me
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}   
+
+###Obtener los dias de la semana de la masagista 
+
+GET {{baseUrl}}/api/v1/therapists/availability/1
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+

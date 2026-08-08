@@ -1,0 +1,5 @@
+logging:
+  level:
+    root: WARN
+    com.massagereservation.backend: INFO
+    org.springframework.security: WARN

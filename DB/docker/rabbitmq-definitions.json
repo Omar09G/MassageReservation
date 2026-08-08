@@ -1,0 +1,63 @@
+{
+  "rabbit_version": "3.13.0",
+  "vhosts": [
+    {
+      "name": "/"
+    }
+  ],
+  "exchanges": [
+    {
+      "name": "massage.notifications.exchange",
+      "vhost": "/",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
+  ],
+  "queues": [
+    {
+      "name": "massage.notifications.email",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "massage.notifications.sms",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "massage.notifications.whatsapp",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "massage.notifications.inapp",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    }
+  ],
+  "bindings": [],
+  "policies": [
+    {
+      "vhost": "/",
+      "name": "notification-queues-safety",
+      "pattern": "^massage\\.notifications\\.",
+      "apply-to": "queues",
+      "definition": {
+        "max-length": 50000,
+        "overflow": "reject-publish"
+      },
+      "priority": 0
+    }
+  ]
+}
