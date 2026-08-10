@@ -4,6 +4,7 @@ import com.massagereservation.backend.config.AppProperties;
 import com.massagereservation.backend.enums.TokenType;
 import com.massagereservation.backend.exception.InvalidTokenException;
 import com.massagereservation.backend.security.service.AuthenticatedUser;
+import com.massagereservation.backend.util.GenericMessageCodeError;
 import com.nimbusds.jose.jwk.JWK;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
@@ -97,14 +98,14 @@ public class JwtService {
     try {
       return decoder.decode(token);
     } catch (Exception ex) {
-      throw new InvalidTokenException("JWT inválido o expirado");
+      throw new InvalidTokenException(GenericMessageCodeError.JWT_SESSION_EXPIRED);
     }
   }
 
   private JwtClaims toClaims(Jwt jwt, TokenType expectedType) {
     String tokenTypeValue = jwt.getClaimAsString("tokenType");
     if (!expectedType.name().equals(tokenTypeValue)) {
-      throw new InvalidTokenException("Tipo de token inválido");
+      throw new InvalidTokenException(GenericMessageCodeError.JWT_INVALID_TOKEN_TYPE);
     }
     return JwtClaims.builder()
         .tokenId(jwt.getId())

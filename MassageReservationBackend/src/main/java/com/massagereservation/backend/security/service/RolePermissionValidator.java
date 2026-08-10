@@ -6,6 +6,7 @@ import com.massagereservation.backend.exception.UnauthorizedException;
 import com.massagereservation.backend.repository.AppUserRepository;
 import com.massagereservation.backend.repository.UserRoleRepository;
 import com.massagereservation.backend.security.jwt.JwtClaims;
+import com.massagereservation.backend.util.GenericMessageCodeError;
 import java.util.Objects;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -23,25 +24,27 @@ public class RolePermissionValidator {
   public AppUser validateUserAndRoles(JwtClaims claims) {
 
     if (claims.userId() == null || claims.roles() == null || claims.permissions() == null) {
-      throw new InvalidTokenException("El JWT no contiene la información necesaria");
+      throw new InvalidTokenException(GenericMessageCodeError.JWT_MISSING_REQUIRED_INFORMATION);
     }
 
     if (!appUserRepository.existsByUserIdAndActiveTrue(claims.userId())) {
-      throw new UnauthorizedException("El usuario del JWT no está activo o no existe");
+      throw new UnauthorizedException(GenericMessageCodeError.JWT_USER_NOT_ACTIVE);
     }
 
     if (claims.userId() == null) {
-      throw new InvalidTokenException("El JWT no contiene el ID de usuario");
+      throw new InvalidTokenException(GenericMessageCodeError.JWT_MISSING_USER_ID);
     }
 
     AppUser user =
         appUserRepository
             .findById(Objects.requireNonNull(claims.userId()))
             .filter(listUser -> listUser.getActive())
-            .orElseThrow(() -> new UnauthorizedException("El usuario del JWT no está activo"));
+            .orElseThrow(
+                () ->
+                    new UnauthorizedException(GenericMessageCodeError.JWT_USER_NOT_ACTIVE_MESSAGE));
 
     if (!userRoleRepository.existsByUserUserId(user.getUserId())) {
-      throw new InvalidTokenException("El usuario del JWT no tiene roles asignados");
+      throw new InvalidTokenException(GenericMessageCodeError.JWT_USER_NO_ROLES_ASSIGNED);
     }
 
     Set<String> rolesInDb =
@@ -52,8 +55,7 @@ public class RolePermissionValidator {
 
     Set<String> permissionsInDb = userRoleRepository.findPermissionsByUserId(user.getUserId());
     if (!rolesInDb.equals(claims.roles()) || !permissionsInDb.equals(claims.permissions())) {
-      throw new InvalidTokenException(
-          "El JWT no coincide con los roles/permisos actuales en base de datos");
+      throw new InvalidTokenException(GenericMessageCodeError.JWT_ROLES_PERMISSIONS_MISMATCH);
     }
 
     return user;

@@ -4,6 +4,7 @@ import com.massagereservation.backend.dto.common.ApiResponse;
 import com.massagereservation.backend.dto.request.TherapistAvailabilityRequest;
 import com.massagereservation.backend.dto.response.TherapistAvailabilityResponse;
 import com.massagereservation.backend.service.TherapistAvailabilityService;
+import com.massagereservation.backend.util.GenericMessageCode;
 import com.massagereservation.backend.util.SecurityUtils;
 import com.massagereservation.backend.util.TraceIdUtils;
 import jakarta.servlet.http.HttpServletRequest;
@@ -26,7 +27,7 @@ public class TherapistAvailabilityController {
       @Valid @RequestBody TherapistAvailabilityRequest request, HttpServletRequest httpRequest) {
     String traceId = TraceIdUtils.getOrCreate(httpRequest);
     return ApiResponse.success(
-        "Disponibilidad creada",
+        GenericMessageCode.AVAILABILITY_CREATED,
         therapistAvailabilityService.create(request, SecurityUtils.currentUser().userId(), traceId),
         traceId);
   }
@@ -37,7 +38,7 @@ public class TherapistAvailabilityController {
       @PathVariable("therapistUserId") Long therapistUserId, HttpServletRequest httpRequest) {
     String traceId = TraceIdUtils.getOrCreate(httpRequest);
     return ApiResponse.success(
-        "Disponibilidad consultada",
+        GenericMessageCode.AVAILABILITIES_CONSULTED,
         therapistAvailabilityService.listByTherapist(therapistUserId),
         traceId);
   }
@@ -50,7 +51,7 @@ public class TherapistAvailabilityController {
       HttpServletRequest httpRequest) {
     String traceId = TraceIdUtils.getOrCreate(httpRequest);
     return ApiResponse.success(
-        "Disponibilidad actualizada",
+        GenericMessageCode.AVAILABILITY_UPDATED,
         therapistAvailabilityService.update(
             availabilityId, request, SecurityUtils.currentUser().userId(), traceId),
         traceId);

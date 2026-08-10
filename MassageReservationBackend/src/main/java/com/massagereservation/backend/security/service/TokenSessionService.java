@@ -1,6 +1,7 @@
 package com.massagereservation.backend.security.service;
 
 import com.massagereservation.backend.config.AppProperties;
+import com.massagereservation.backend.util.GenericCodeRedis;
 import java.time.Duration;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
@@ -83,14 +84,14 @@ public class TokenSessionService {
   }
 
   private String accessKey(String tokenId) {
-    return "auth:access:" + tokenId;
+    return GenericCodeRedis.AUTH_ACCESS + tokenId;
   }
 
   private String refreshKey(String tokenId) {
-    return "auth:refresh:" + tokenId;
+    return GenericCodeRedis.AUTH_REFRESH + tokenId;
   }
 
   private String userSessionKey(Long userId) {
-    return "auth:user-session:" + userId;
+    return GenericCodeRedis.AUTH_USER_SESSION + userId;
   }
 }

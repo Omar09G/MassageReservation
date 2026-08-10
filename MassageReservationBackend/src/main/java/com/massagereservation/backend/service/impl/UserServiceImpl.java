@@ -18,7 +18,10 @@ import com.massagereservation.backend.repository.UserStatusCatalogRepository;
 import com.massagereservation.backend.repository.UserTypeCatalogRepository;
 import com.massagereservation.backend.security.service.TokenSessionService;
 import com.massagereservation.backend.service.UserService;
+import com.massagereservation.backend.util.GenericMessageCode;
+import com.massagereservation.backend.util.GenericMessageCodeError;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -52,7 +55,9 @@ public class UserServiceImpl implements UserService {
         .ifPresent(
             existing -> {
               throw new BusinessException(
-                  "EMAIL_ALREADY_EXISTS", "El correo ya está registrado", HttpStatus.CONFLICT);
+                  GenericMessageCodeError.EMAIL_ALREADY_EXISTS,
+                  GenericMessageCodeError.EMAIL_ALREADY_EXISTS_MESSAGE,
+                  HttpStatus.CONFLICT);
             });
 
     AppUser user = new AppUser();
@@ -65,11 +70,14 @@ public class UserServiceImpl implements UserService {
     user.setUserType(
         userTypeCatalogRepository
             .findByCode(request.userTypeCode())
-            .orElseThrow(() -> new ResourceNotFoundException("Tipo de usuario no encontrado")));
+            .orElseThrow(
+                () -> new ResourceNotFoundException(GenericMessageCodeError.USER_TYPE_NOT_FOUND)));
     user.setUserStatus(
         userStatusCatalogRepository
             .findByCode(request.userStatusCode())
-            .orElseThrow(() -> new ResourceNotFoundException("Estado de usuario no encontrado")));
+            .orElseThrow(
+                () ->
+                    new ResourceNotFoundException(GenericMessageCodeError.USER_STATUS_NOT_FOUND)));
     user.setCreatedByUserId(actorUserId);
     user.setUpdatedByUserId(actorUserId);
     AppUser persisted = appUserRepository.save(user);
@@ -83,7 +91,8 @@ public class UserServiceImpl implements UserService {
                           .findByCode(roleCode)
                           .orElseThrow(
                               () ->
-                                  new ResourceNotFoundException("Rol no encontrado: " + roleCode));
+                                  new ResourceNotFoundException(
+                                      GenericMessageCodeError.ROLE_NOT_FOUND + roleCode));
                   UserRole userRole = new UserRole();
                   userRole.setUser(persisted);
                   userRole.setRole(role);
@@ -99,10 +108,10 @@ public class UserServiceImpl implements UserService {
         persisted.getUserId(),
         null,
         null,
-        "app_user",
+        GenericMessageCode.AUDIT_LOG_TABLA_APP_USER,
         persisted.getUserId(),
-        "USER.CREATE",
-        "Creación de usuario",
+        GenericMessageCodeError.USER_CREATE,
+        GenericMessageCodeError.USER_CREATE_MESSAGE,
         null,
         persisted.getEmail());
 
@@ -145,10 +154,10 @@ public class UserServiceImpl implements UserService {
         saved.getUserId(),
         null,
         null,
-        "app_user",
+        GenericMessageCode.AUDIT_LOG_TABLA_APP_USER,
         saved.getUserId(),
-        "USER.UPDATE",
-        "Actualización de usuario",
+        GenericMessageCodeError.USER_UPDATE,
+        GenericMessageCodeError.USER_UPDATE_MESSAGE,
         null,
         saved.getEmail());
     return mapResponse(saved);
@@ -159,8 +168,8 @@ public class UserServiceImpl implements UserService {
   public UserResponse assignRoles(
       Long userId, UserRoleAssignRequest request, Long actorUserId, String traceId) {
     AppUser user = fetchUser(userId);
-    if (request.roleCodes().contains("ROLE_ADMIN") && !isAdmin(actorUserId)) {
-      throw new ForbiddenException("Solo un administrador puede asignar el rol administrador");
+    if (request.roleCodes().contains(GenericMessageCode.ROLE_ADMIN_CODE) && !isAdmin(actorUserId)) {
+      throw new ForbiddenException(GenericMessageCodeError.USER_ASSIGN_ADMIN_ROLE_ERROR);
     }
     userRoleRepository.deleteByUserUserId(userId);
     userRoleRepository.saveAll(
@@ -172,12 +181,14 @@ public class UserServiceImpl implements UserService {
                           .findByCode(roleCode)
                           .orElseThrow(
                               () ->
-                                  new ResourceNotFoundException("Rol no encontrado: " + roleCode));
+                                  new ResourceNotFoundException(
+                                      GenericMessageCodeError.ROLE_NOT_FOUND + roleCode));
                   UserRole userRole = new UserRole();
                   userRole.setUser(user);
                   userRole.setRole(role);
                   userRole.setAssignedByUserId(actorUserId);
-                  userRole.setAssignedAtLocal(LocalDateTime.now());
+                  userRole.setAssignedAtLocal(
+                      LocalDateTime.now(ZoneId.of(GenericMessageCode.ZONE_ID_DEFAULT)));
                   return userRole;
                 })
             .toList());
@@ -188,20 +199,21 @@ public class UserServiceImpl implements UserService {
         userId,
         null,
         null,
-        "user_role",
+        GenericMessageCode.AUDIT_LOG_TABLA_USER_ROLE,
         userId,
-        "USER.ROLES_UPDATED",
-        "Actualización de roles",
+        GenericMessageCodeError.USER_ROLES_UPDATED,
+        GenericMessageCodeError.USER_ROLES_UPDATED_MESSAGE,
         null,
         request.roleCodes());
     return mapResponse(user);
   }
 
   private void validateAdminCreationRules(UserCreateRequest request, Long actorUserId) {
-    boolean wantsAdminType = "ADMINISTRATOR".equalsIgnoreCase(request.userTypeCode());
-    boolean wantsAdminRole = request.roleCodes().contains("ROLE_ADMIN");
+    boolean wantsAdminType =
+        GenericMessageCode.USER_TYPE_ADMINISTRATOR.equalsIgnoreCase(request.userTypeCode());
+    boolean wantsAdminRole = request.roleCodes().contains(GenericMessageCode.ROLE_ADMIN_CODE);
     if ((wantsAdminType || wantsAdminRole) && !isAdmin(actorUserId)) {
-      throw new ForbiddenException("Solo un administrador puede crear administradores");
+      throw new ForbiddenException(GenericMessageCodeError.USER_ASSIGN_ADMIN_ROLE_ERROR);
     }
   }
 
@@ -210,13 +222,14 @@ public class UserServiceImpl implements UserService {
         && userRoleRepository.findByUserUserId(actorUserId).stream()
             .map(listUserRole -> listUserRole.getRole())
             .map(listRole -> listRole.getCode())
-            .anyMatch("ROLE_ADMIN"::equals);
+            .anyMatch(GenericMessageCode.ROLE_ADMIN_CODE::equals);
   }
 
   private AppUser fetchUser(Long userId) {
     return appUserRepository
         .findById(Objects.requireNonNull(userId))
-        .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
+        .orElseThrow(
+            () -> new ResourceNotFoundException(GenericMessageCodeError.USER_NOT_FOUND + userId));
   }
 
   private UserResponse mapResponse(AppUser user) {

@@ -6,6 +6,7 @@ import com.massagereservation.backend.dto.request.UserRoleAssignRequest;
 import com.massagereservation.backend.dto.request.UserUpdateRequest;
 import com.massagereservation.backend.dto.response.UserResponse;
 import com.massagereservation.backend.service.UserService;
+import com.massagereservation.backend.util.GenericMessageCode;
 import com.massagereservation.backend.util.SecurityUtils;
 import com.massagereservation.backend.util.TraceIdUtils;
 import jakarta.servlet.http.HttpServletRequest;
@@ -28,7 +29,7 @@ public class UserController {
       @Valid @RequestBody UserCreateRequest request, HttpServletRequest httpRequest) {
     String traceId = TraceIdUtils.getOrCreate(httpRequest);
     return ApiResponse.success(
-        "Usuario creado",
+        GenericMessageCode.USER_CREATED,
         userService.createUser(request, SecurityUtils.currentUser().userId(), traceId),
         traceId);
   }
@@ -37,26 +38,29 @@ public class UserController {
   @GetMapping
   public ApiResponse<List<UserResponse>> list(HttpServletRequest httpRequest) {
     String traceId = TraceIdUtils.getOrCreate(httpRequest);
-    return ApiResponse.success("Usuarios consultados", userService.listUsers(), traceId);
+    return ApiResponse.success(
+        GenericMessageCode.USERS_CONSULTED, userService.listUsers(), traceId);
   }
 
   @PreAuthorize("hasAuthority('ADMIN.MANAGE_ALL') or #userId == authentication.principal.userId")
   @GetMapping("/{userId}")
-  public ApiResponse<UserResponse> get(@PathVariable Long userId, HttpServletRequest httpRequest) {
+  public ApiResponse<UserResponse> get(
+      @PathVariable("userId") Long userId, HttpServletRequest httpRequest) {
     String traceId = TraceIdUtils.getOrCreate(httpRequest);
-    return ApiResponse.success("Usuario consultado", userService.getUser(userId), traceId);
+    return ApiResponse.success(
+        GenericMessageCode.USER_CONSULTED, userService.getUser(userId), traceId);
   }
 
   @PreAuthorize("hasAuthority('ADMIN.MANAGE_ALL') or #userId == authentication.principal.userId")
   @PutMapping("/{userId}")
   public ApiResponse<UserResponse> update(
-      @PathVariable Long userId,
+      @PathVariable("userId") Long userId,
       @Valid @RequestBody UserUpdateRequest request,
       HttpServletRequest httpRequest) {
     String traceId = TraceIdUtils.getOrCreate(httpRequest);
     boolean admin = SecurityUtils.currentUser().permissions().contains("ADMIN.MANAGE_ALL");
     return ApiResponse.success(
-        "Usuario actualizado",
+        GenericMessageCode.USER_UPDATED,
         userService.updateUser(
             userId, request, SecurityUtils.currentUser().userId(), admin, traceId),
         traceId);
@@ -65,12 +69,12 @@ public class UserController {
   @PreAuthorize("hasAuthority('ADMIN.MANAGE_ALL')")
   @PutMapping("/{userId}/roles")
   public ApiResponse<UserResponse> assignRoles(
-      @PathVariable Long userId,
+      @PathVariable("userId") Long userId,
       @Valid @RequestBody UserRoleAssignRequest request,
       HttpServletRequest httpRequest) {
     String traceId = TraceIdUtils.getOrCreate(httpRequest);
     return ApiResponse.success(
-        "Roles actualizados",
+        GenericMessageCode.USER_ROLES_UPDATED,
         userService.assignRoles(userId, request, SecurityUtils.currentUser().userId(), traceId),
         traceId);
   }

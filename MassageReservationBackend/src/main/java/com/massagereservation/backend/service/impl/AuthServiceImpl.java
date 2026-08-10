@@ -7,6 +7,7 @@ import com.massagereservation.backend.dto.request.RegisterRequest;
 import com.massagereservation.backend.dto.request.UserCreateRequest;
 import com.massagereservation.backend.dto.response.LoginResponse;
 import com.massagereservation.backend.entity.AppUser;
+import com.massagereservation.backend.entity.BaseCodeCatalogEntity;
 import com.massagereservation.backend.entity.UserRole;
 import com.massagereservation.backend.exception.InvalidTokenException;
 import com.massagereservation.backend.exception.UnauthorizedException;
@@ -20,7 +21,10 @@ import com.massagereservation.backend.security.service.TokenSessionService;
 import com.massagereservation.backend.service.RateLimitService;
 import com.massagereservation.backend.service.UserService;
 import com.massagereservation.backend.service.auth.AuthService;
+import com.massagereservation.backend.util.GenericMessageCode;
+import com.massagereservation.backend.util.GenericMessageCodeError;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -78,11 +82,12 @@ public class AuthServiceImpl implements AuthService {
     AppUser user =
         appUserRepository
             .findByEmailIgnoreCase(request.email())
-            .orElseThrow(() -> new UnauthorizedException("Credenciales inválidas"));
+            .orElseThrow(
+                () -> new UnauthorizedException(GenericMessageCodeError.INVALID_CREDENTIALS));
     if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
-      throw new UnauthorizedException("Credenciales inválidas");
+      throw new UnauthorizedException(GenericMessageCodeError.INVALID_CREDENTIALS);
     }
-    user.setLastLoginAtLocal(LocalDateTime.now());
+    user.setLastLoginAtLocal(LocalDateTime.now(ZoneId.of(GenericMessageCode.ZONE_ID_DEFAULT)));
     return createSession(Objects.requireNonNull(user.getUserId()), traceId, "AUTH.LOGIN");
   }
 
@@ -93,7 +98,7 @@ public class AuthServiceImpl implements AuthService {
     rateLimitService.checkRefreshLimit(claims.userId(), remoteIp);
     if (!tokenSessionService.isTokenActive(claims.tokenId(), true)
         || !tokenSessionService.isSessionActive(claims.userId(), claims.sessionId())) {
-      throw new InvalidTokenException("Refresh token inválido o revocado");
+      throw new InvalidTokenException(GenericMessageCodeError.REFRESH_TOKEN_EXPIRES_INVALID);
     }
     return createSession(Objects.requireNonNull(claims.userId()), traceId, "AUTH.REFRESH");
   }
@@ -115,7 +120,7 @@ public class AuthServiceImpl implements AuthService {
         "app_user",
         claims.userId(),
         "AUTH.LOGOUT",
-        "Cierre de sesión",
+        GenericMessageCode.LOGOUT,
         null,
         traceId);
   }
@@ -125,15 +130,15 @@ public class AuthServiceImpl implements AuthService {
   public void changePassword(Long userId, ChangePasswordRequest request, String traceId) {
 
     if (userId == null) {
-      throw new UnauthorizedException("Usuario no autenticado");
+      throw new UnauthorizedException(GenericMessageCodeError.UNAUTHORIZED);
     }
 
     AppUser user =
         appUserRepository
             .findById(userId)
-            .orElseThrow(() -> new UnauthorizedException("Usuario no encontrado"));
+            .orElseThrow(() -> new UnauthorizedException(GenericMessageCodeError.USER_NOT_FOUND));
     if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
-      throw new UnauthorizedException("La contraseña actual es incorrecta");
+      throw new UnauthorizedException(GenericMessageCodeError.INVALID_CREDENTIALS);
     }
     user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
     user.setMustChangePassword(false);
@@ -145,10 +150,10 @@ public class AuthServiceImpl implements AuthService {
         userId,
         null,
         null,
-        "app_user",
+        GenericMessageCode.AUDIT_LOG_TABLA_APP_USER,
         userId,
         "AUTH.CHANGE_PASSWORD",
-        "Cambio de contraseña",
+        GenericMessageCode.CHANGE_PASSWORD,
         null,
         traceId);
   }
@@ -157,32 +162,34 @@ public class AuthServiceImpl implements AuthService {
     AppUser user =
         appUserRepository
             .findById(userId)
-            .orElseThrow(() -> new UnauthorizedException("Usuario no encontrado"));
+            .orElseThrow(() -> new UnauthorizedException(GenericMessageCodeError.USER_NOT_FOUND));
 
     List<UserRole> userRoles = userRoleRepository.findByUserUserId(user.getUserId());
 
     if (userRoles.isEmpty()) {
-      throw new InvalidTokenException("El usuario no tiene roles asignados");
+      throw new UnauthorizedException(GenericMessageCodeError.USER_NOT_ROLE_ASSIGNED);
     }
 
     if (!Boolean.TRUE.equals(user.getActive())) {
-      throw new UnauthorizedException("El usuario no está activo: " + user.getEmail());
+      throw new UnauthorizedException(
+          GenericMessageCodeError.USER_NOT_ACTIVE + ": " + user.getEmail());
     }
 
     Set<String> roles =
         userRoles.stream()
-            .map(listUserRole -> listUserRole.getRole())
-            .map(listRole -> listRole.getCode())
+            .map(UserRole::getRole)
+            .map(BaseCodeCatalogEntity::getCode)
             .collect(Collectors.toSet());
     Set<String> permissions = userRoleRepository.findPermissionsByUserId(user.getUserId());
     String sessionId = UUID.randomUUID().toString();
-    if (Boolean.TRUE.equals(user.getActive()) && !roles.isEmpty()) {
-      if (roles.contains("ROLE_ADMIN")
-          || roles.contains("ROLE_CUSTOMER")
-          || roles.contains("ROLE_THERAPIST")) {
-        tokenSessionService.invalidateUserSessions(userId);
-      }
+    if (Boolean.TRUE.equals(user.getActive())
+        && !roles.isEmpty()
+        && (roles.contains("ROLE_ADMIN")
+            || roles.contains("ROLE_CUSTOMER")
+            || roles.contains("ROLE_THERAPIST"))) {
+      tokenSessionService.invalidateUserSessions(userId);
     }
+
     AuthenticatedUser principal =
         AuthenticatedUser.builder()
             .userId(user.getUserId())
@@ -206,10 +213,10 @@ public class AuthServiceImpl implements AuthService {
         userId,
         null,
         null,
-        "app_user",
+        GenericMessageCode.AUDIT_LOG_TABLA_APP_USER,
         userId,
         actionCode,
-        "Evento de autenticación",
+        GenericMessageCode.AUDIT_EVENT_AUTHENTICATED,
         null,
         traceId);
     return LoginResponse.builder()

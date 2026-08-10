@@ -6,6 +6,7 @@ import com.massagereservation.backend.security.permission.PermissionAuthorityFac
 import com.massagereservation.backend.security.service.AuthenticatedUser;
 import com.massagereservation.backend.security.service.RolePermissionValidator;
 import com.massagereservation.backend.security.service.TokenSessionService;
+import com.massagereservation.backend.util.GenericMessageCodeError;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -41,7 +42,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
       if (!tokenSessionService.isTokenActive(claims.tokenId(), false)
           || !tokenSessionService.isSessionActive(claims.userId(), claims.sessionId())) {
         throw new com.massagereservation.backend.exception.InvalidTokenException(
-            "La sesión JWT ya no está activa");
+            GenericMessageCodeError.JWT_SESSION_EXPIRED);
       }
 
       AuthenticatedUser authenticatedUser =

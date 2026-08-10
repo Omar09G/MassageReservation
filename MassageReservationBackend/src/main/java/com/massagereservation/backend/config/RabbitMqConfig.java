@@ -1,5 +1,6 @@
 package com.massagereservation.backend.config;
 
+import com.massagereservation.backend.util.GenericMessageMQ;
 import org.springframework.amqp.core.DirectExchange;
 import org.springframework.amqp.core.Queue;
 import org.springframework.context.annotation.Bean;
@@ -10,26 +11,26 @@ public class RabbitMqConfig {
 
   @Bean
   DirectExchange notificationExchange() {
-    return new DirectExchange("massage.notifications.exchange", true, false);
+    return new DirectExchange(GenericMessageMQ.NOTIFICATIONS_EXCHANGE, true, false);
   }
 
   @Bean
   Queue emailNotificationQueue() {
-    return new Queue("massage.notifications.email", true);
+    return new Queue(GenericMessageMQ.NOTIFICATIONS_EMAIL, true);
   }
 
   @Bean
   Queue smsNotificationQueue() {
-    return new Queue("massage.notifications.sms", true);
+    return new Queue(GenericMessageMQ.NOTIFICATIONS_SMS, true);
   }
 
   @Bean
   Queue whatsappNotificationQueue() {
-    return new Queue("massage.notifications.whatsapp", true);
+    return new Queue(GenericMessageMQ.NOTIFICATIONS_WHATSAPP, true);
   }
 
   @Bean
   Queue inAppNotificationQueue() {
-    return new Queue("massage.notifications.inapp", true);
+    return new Queue(GenericMessageMQ.NOTIFICATIONS_IN_APP, true);
   }
 }

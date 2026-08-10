@@ -5,6 +5,7 @@ import com.massagereservation.backend.dto.request.CatalogUpsertRequest;
 import com.massagereservation.backend.dto.response.CatalogItemResponse;
 import com.massagereservation.backend.enums.CatalogType;
 import com.massagereservation.backend.service.catalog.CatalogService;
+import com.massagereservation.backend.util.GenericMessageCode;
 import com.massagereservation.backend.util.TraceIdUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -26,7 +27,8 @@ public class CatalogController {
       @PathVariable("type") CatalogType type, HttpServletRequest httpRequest) {
 
     String traceId = TraceIdUtils.getOrCreate(httpRequest);
-    return ApiResponse.success("Catálogo consultado", catalogService.listCatalog(type), traceId);
+    return ApiResponse.success(
+        GenericMessageCode.CATALOG_CONSULTED, catalogService.listCatalog(type), traceId);
   }
 
   @PostMapping("/{type}")
@@ -37,7 +39,7 @@ public class CatalogController {
       HttpServletRequest httpRequest) {
     String traceId = TraceIdUtils.getOrCreate(httpRequest);
     return ApiResponse.success(
-        "Catálogo creado", catalogService.create(type, request, traceId), traceId);
+        GenericMessageCode.CATALOG_CREATED, catalogService.create(type, request, traceId), traceId);
   }
 
   @PutMapping("/{type}/{itemId}")
@@ -49,7 +51,9 @@ public class CatalogController {
       HttpServletRequest httpRequest) {
     String traceId = TraceIdUtils.getOrCreate(httpRequest);
     return ApiResponse.success(
-        "Catálogo actualizado", catalogService.update(type, itemId, request, traceId), traceId);
+        GenericMessageCode.CATALOG_UPDATED,
+        catalogService.update(type, itemId, request, traceId),
+        traceId);
   }
 
   @DeleteMapping("/{type}/{itemId}")
@@ -60,6 +64,6 @@ public class CatalogController {
       HttpServletRequest httpRequest) {
     String traceId = TraceIdUtils.getOrCreate(httpRequest);
     catalogService.delete(type, itemId, traceId);
-    return ApiResponse.success("Catálogo eliminado", null, traceId);
+    return ApiResponse.success(GenericMessageCode.CATALOG_DELETED, null, traceId);
   }
 }

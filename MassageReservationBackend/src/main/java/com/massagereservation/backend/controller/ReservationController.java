@@ -5,6 +5,7 @@ import com.massagereservation.backend.dto.request.ReservationCreateRequest;
 import com.massagereservation.backend.dto.request.ReservationStatusChangeRequest;
 import com.massagereservation.backend.dto.response.ReservationResponse;
 import com.massagereservation.backend.service.reservation.ReservationService;
+import com.massagereservation.backend.util.GenericMessageCode;
 import com.massagereservation.backend.util.SecurityUtils;
 import com.massagereservation.backend.util.TraceIdUtils;
 import jakarta.servlet.http.HttpServletRequest;
@@ -27,7 +28,7 @@ public class ReservationController {
       @Valid @RequestBody ReservationCreateRequest request, HttpServletRequest httpRequest) {
     String traceId = TraceIdUtils.getOrCreate(httpRequest);
     return ApiResponse.success(
-        "Reservación creada",
+        GenericMessageCode.RESERVATION_CREATED,
         reservationService.createReservation(
             SecurityUtils.currentUser().userId(), request, traceId),
         traceId);
@@ -38,7 +39,7 @@ public class ReservationController {
   public ApiResponse<List<ReservationResponse>> myReservations(HttpServletRequest httpRequest) {
     String traceId = TraceIdUtils.getOrCreate(httpRequest);
     return ApiResponse.success(
-        "Reservaciones consultadas",
+        GenericMessageCode.RESERVATIONS_CONSULTED,
         reservationService.listForCustomer(SecurityUtils.currentUser().userId()),
         traceId);
   }
@@ -49,7 +50,7 @@ public class ReservationController {
       HttpServletRequest httpRequest) {
     String traceId = TraceIdUtils.getOrCreate(httpRequest);
     return ApiResponse.success(
-        "Reservaciones asignadas consultadas",
+        GenericMessageCode.ASSIGNED_RESERVATIONS_CONSULTED,
         reservationService.listForTherapist(SecurityUtils.currentUser().userId()),
         traceId);
   }
@@ -63,7 +64,7 @@ public class ReservationController {
       HttpServletRequest httpRequest) {
     String traceId = TraceIdUtils.getOrCreate(httpRequest);
     return ApiResponse.success(
-        "Estatus de reservación actualizado",
+        GenericMessageCode.RESERVATION_STATUS_UPDATED,
         reservationService.updateStatus(
             reservationId, SecurityUtils.currentUser().userId(), request, traceId),
         traceId);

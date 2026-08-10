@@ -7,6 +7,7 @@ import com.massagereservation.backend.dto.request.RefreshTokenRequest;
 import com.massagereservation.backend.dto.request.RegisterRequest;
 import com.massagereservation.backend.dto.response.LoginResponse;
 import com.massagereservation.backend.service.auth.AuthService;
+import com.massagereservation.backend.util.GenericMessageCode;
 import com.massagereservation.backend.util.SecurityUtils;
 import com.massagereservation.backend.util.TraceIdUtils;
 import jakarta.servlet.http.HttpServletRequest;
@@ -27,7 +28,7 @@ public class AuthController {
       @Valid @RequestBody RegisterRequest request, HttpServletRequest httpRequest) {
     String traceId = TraceIdUtils.getOrCreate(httpRequest);
     return ApiResponse.success(
-        "Registro exitoso",
+        GenericMessageCode.REGISTER_SUCCESS,
         authService.register(request, traceId, httpRequest.getRemoteAddr()),
         traceId);
   }
@@ -37,7 +38,7 @@ public class AuthController {
       @Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
     String traceId = TraceIdUtils.getOrCreate(httpRequest);
     return ApiResponse.success(
-        "Inicio de sesión exitoso",
+        GenericMessageCode.LOGIN_SUCCESS,
         authService.login(request, traceId, httpRequest.getRemoteAddr()),
         traceId);
   }
@@ -47,7 +48,7 @@ public class AuthController {
       @Valid @RequestBody RefreshTokenRequest request, HttpServletRequest httpRequest) {
     String traceId = TraceIdUtils.getOrCreate(httpRequest);
     return ApiResponse.success(
-        "Refresh exitoso",
+        GenericMessageCode.REFRESH_SUCCESS,
         authService.refresh(request, traceId, httpRequest.getRemoteAddr()),
         traceId);
   }
@@ -62,7 +63,7 @@ public class AuthController {
             ? authorization.substring(7)
             : "";
     authService.logout(token, traceId);
-    return ApiResponse.success("Logout exitoso", null, traceId);
+    return ApiResponse.success(GenericMessageCode.LOGOUT_SUCCESS, null, traceId);
   }
 
   @PostMapping("/change-password")
@@ -70,6 +71,6 @@ public class AuthController {
       @Valid @RequestBody ChangePasswordRequest request, HttpServletRequest httpRequest) {
     String traceId = TraceIdUtils.getOrCreate(httpRequest);
     authService.changePassword(SecurityUtils.currentUser().userId(), request, traceId);
-    return ApiResponse.success("Contraseña actualizada", null, traceId);
+    return ApiResponse.success(GenericMessageCode.PASSWORD_CHANGED, null, traceId);
   }
 }

@@ -10,6 +10,8 @@ import com.massagereservation.backend.repository.DayOfWeekCatalogRepository;
 import com.massagereservation.backend.repository.ServiceLocationTypeCatalogRepository;
 import com.massagereservation.backend.repository.TherapistAvailabilityRepository;
 import com.massagereservation.backend.service.TherapistAvailabilityService;
+import com.massagereservation.backend.util.GenericMessageCode;
+import com.massagereservation.backend.util.GenericMessageCodeError;
 import java.util.List;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
@@ -41,10 +43,10 @@ public class TherapistAvailabilityServiceImpl implements TherapistAvailabilitySe
         null,
         request.therapistUserId(),
         null,
-        "therapist_availability",
+        GenericMessageCode.AUDIT_LOG_TABLA_THERAPIST_AVAILABILITY,
         saved.getTherapistAvailabilityId(),
-        "THERAPIST_AVAILABILITY.CREATE",
-        "Creación de disponibilidad",
+        GenericMessageCodeError.THERAPIST_AVAILABILITY_CREATE,
+        GenericMessageCodeError.THERAPIST_AVAILABILITY_CREATE_MESSAGE,
         null,
         saved.getTherapistAvailabilityId());
     return therapistAvailabilityMapper.toResponse(saved);
@@ -59,7 +61,7 @@ public class TherapistAvailabilityServiceImpl implements TherapistAvailabilitySe
 
     if (availabilities.isEmpty()) {
       throw new ResourceNotFoundException(
-          "No se encontraron disponibilidades para el terapeuta con ID: " + therapistUserId);
+          GenericMessageCodeError.THERAPIST_AVAILABILITY_NOT_FOUND + therapistUserId);
     }
 
     return availabilities.stream().map(therapistAvailabilityMapper::toResponse).toList();
@@ -73,7 +75,10 @@ public class TherapistAvailabilityServiceImpl implements TherapistAvailabilitySe
     TherapistAvailability availability =
         therapistAvailabilityRepository
             .findById(Objects.requireNonNull(availabilityId))
-            .orElseThrow(() -> new ResourceNotFoundException("Disponibilidad no encontrada"));
+            .orElseThrow(
+                () ->
+                    new ResourceNotFoundException(
+                        GenericMessageCodeError.THERAPIST_AVAILABILITY_NOT_FOUND_MESSAGE));
     apply(availability, request, actorUserId);
     TherapistAvailability saved =
         therapistAvailabilityRepository.save(Objects.requireNonNull(availability));
@@ -83,10 +88,10 @@ public class TherapistAvailabilityServiceImpl implements TherapistAvailabilitySe
         null,
         request.therapistUserId(),
         null,
-        "therapist_availability",
+        GenericMessageCode.AUDIT_LOG_TABLA_THERAPIST_AVAILABILITY,
         saved.getTherapistAvailabilityId(),
-        "THERAPIST_AVAILABILITY.UPDATE",
-        "Actualización de disponibilidad",
+        GenericMessageCodeError.THERAPIST_AVAILABILITY_UPDATE,
+        GenericMessageCodeError.THERAPIST_AVAILABILITY_UPDATE_MESSAGE,
         null,
         saved.getTherapistAvailabilityId());
     return therapistAvailabilityMapper.toResponse(saved);
@@ -98,7 +103,9 @@ public class TherapistAvailabilityServiceImpl implements TherapistAvailabilitySe
     availability.setDayOfWeek(
         dayOfWeekCatalogRepository
             .findById(Objects.requireNonNull(request.dayOfWeekId()))
-            .orElseThrow(() -> new ResourceNotFoundException("Día no encontrado")));
+            .orElseThrow(
+                () ->
+                    new ResourceNotFoundException(GenericMessageCodeError.DAY_OF_WEEK_NOT_FOUND)));
     availability.setStartTimeLocal(request.startTimeLocal());
     availability.setEndTimeLocal(request.endTimeLocal());
     availability.setValidFrom(request.validFrom());
@@ -106,7 +113,10 @@ public class TherapistAvailabilityServiceImpl implements TherapistAvailabilitySe
     availability.setServiceLocationType(
         serviceLocationTypeCatalogRepository
             .findByCode(request.serviceLocationTypeCode())
-            .orElseThrow(() -> new ResourceNotFoundException("Tipo de ubicación no encontrado")));
+            .orElseThrow(
+                () ->
+                    new ResourceNotFoundException(
+                        GenericMessageCodeError.TYPE_LOCATION_NOT_FOUND)));
     availability.setActive(request.active() == null || request.active());
     if (availability.getCreatedByUserId() == null) {
       availability.setCreatedByUserId(actorUserId);

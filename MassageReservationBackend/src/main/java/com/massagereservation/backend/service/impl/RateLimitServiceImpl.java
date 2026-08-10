@@ -4,6 +4,7 @@ import com.massagereservation.backend.config.AppProperties;
 import com.massagereservation.backend.exception.RateLimitExceededException;
 import com.massagereservation.backend.security.service.TokenSessionService;
 import com.massagereservation.backend.service.RateLimitService;
+import com.massagereservation.backend.util.GenericCodeRedis;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -16,28 +17,32 @@ public class RateLimitServiceImpl implements RateLimitService {
 
   @Override
   public void checkLoginLimit(String email, String remoteIp) {
-    validate("rate:login:" + remoteIp, appProperties.getSecurity().getRateLimit().getLogin());
     validate(
-        "rate:login-user:" + email.toLowerCase(),
+        GenericCodeRedis.RATE_LIMIT_LOGIN + remoteIp,
+        appProperties.getSecurity().getRateLimit().getLogin());
+    validate(
+        GenericCodeRedis.RATE_LIMIT_LOGIN_USER + email.toLowerCase(),
         appProperties.getSecurity().getRateLimit().getLogin());
   }
 
   @Override
   public void checkRegisterLimit(String remoteIp) {
-    validate("rate:register:" + remoteIp, appProperties.getSecurity().getRateLimit().getRegister());
+    validate(
+        GenericCodeRedis.RATE_LIMIT_REGISTER + remoteIp,
+        appProperties.getSecurity().getRateLimit().getRegister());
   }
 
   @Override
   public void checkRefreshLimit(Long userId, String remoteIp) {
     validate(
-        "rate:refresh:" + userId + ":" + remoteIp,
+        GenericCodeRedis.RATE_LIMIT_REFRESH + userId + ":" + remoteIp,
         appProperties.getSecurity().getRateLimit().getRefresh());
   }
 
   private void validate(String key, AppProperties.Policy policy) {
     long current = tokenSessionService.readRateLimit(key);
     if (current >= policy.getMaxAttempts()) {
-      throw new RateLimitExceededException("Se alcanzó el límite permitido para esta operación");
+      throw new RateLimitExceededException(GenericCodeRedis.RATE_LIMIT_EXCEEDED);
     }
     tokenSessionService.registerRateLimit(key, policy.getWindow());
   }

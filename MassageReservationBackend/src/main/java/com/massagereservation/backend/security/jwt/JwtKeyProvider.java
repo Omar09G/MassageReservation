@@ -2,6 +2,7 @@ package com.massagereservation.backend.security.jwt;
 
 import com.massagereservation.backend.config.AppProperties;
 import com.massagereservation.backend.exception.InvalidTokenException;
+import com.massagereservation.backend.util.GenericMessageCodeError;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
@@ -29,7 +30,7 @@ public class JwtKeyProvider {
   public RSAPrivateKey accessPrivateKey() {
     String path = appProperties.getSecurity().getJwt().getAccessPrivateKeyPath();
     if (path == null || path.isEmpty()) {
-      throw new InvalidTokenException("La ruta de la llave privada de acceso no está configurada");
+      throw new InvalidTokenException(GenericMessageCodeError.JWT_PRIVATE_KEY_PATH_NOT_CONFIGURED);
     }
     return (RSAPrivateKey) loadPrivateKey(path);
   }
@@ -37,7 +38,7 @@ public class JwtKeyProvider {
   public RSAPublicKey accessPublicKey() {
     String path = appProperties.getSecurity().getJwt().getAccessPublicKeyPath();
     if (path == null || path.isEmpty()) {
-      throw new InvalidTokenException("La ruta de la llave pública de acceso no está configurada");
+      throw new InvalidTokenException(GenericMessageCodeError.JWT_PUBLIC_KEY_PATH_NOT_CONFIGURED);
     }
     return (RSAPublicKey) loadPublicKey(path);
   }
@@ -46,7 +47,7 @@ public class JwtKeyProvider {
     String path = appProperties.getSecurity().getJwt().getRefreshPrivateKeyPath();
     if (path == null || path.isEmpty()) {
       throw new InvalidTokenException(
-          "La ruta de la llave privada de refresco no está configurada");
+          GenericMessageCodeError.JWT_REFRESH_PRIVATE_KEY_PATH_NOT_CONFIGURED);
     }
     return (RSAPrivateKey) loadPrivateKey(path);
   }
@@ -55,7 +56,7 @@ public class JwtKeyProvider {
     String path = appProperties.getSecurity().getJwt().getRefreshPublicKeyPath();
     if (path == null || path.isEmpty()) {
       throw new InvalidTokenException(
-          "La ruta de la llave pública de refresco no está configurada");
+          GenericMessageCodeError.JWT_REFRESH_PUBLIC_KEY_PATH_NOT_CONFIGURED);
     }
     return (RSAPublicKey) loadPublicKey(path);
   }
@@ -70,7 +71,7 @@ public class JwtKeyProvider {
       byte[] decoded = Base64.getDecoder().decode(normalized);
       return KeyFactory.getInstance("RSA").generatePrivate(new PKCS8EncodedKeySpec(decoded));
     } catch (IOException | GeneralSecurityException ex) {
-      throw new InvalidTokenException("No fue posible cargar la llave privada JWT");
+      throw new InvalidTokenException(GenericMessageCodeError.JWT_PRIVATE_KEY_LOAD_ERROR);
     }
   }
 
@@ -84,7 +85,7 @@ public class JwtKeyProvider {
       byte[] decoded = Base64.getDecoder().decode(normalized);
       return KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(decoded));
     } catch (IOException | GeneralSecurityException ex) {
-      throw new InvalidTokenException("No fue posible cargar la llave pública JWT");
+      throw new InvalidTokenException(GenericMessageCodeError.JWT_PUBLIC_KEY_LOAD_ERROR);
     }
   }
 

@@ -11,12 +11,15 @@ Content-Type: application/json
 Authorization: Bearer {{accessToken}}
 
 {
-    "email": "admin@massage.local",
+    "email": "omar@massage.local",
     "password": "omar090",
     "firstName": "Omar",
     "lastName": "Garcia",
     "phoneNumber": "1234567890",
-    "birthDate": "2000-01-01"
+    "birthDate": "2000-01-01",
+    "userTypeCode": "CUSTOMER",
+    "roleCodes": ["ROLE_CUSTOMER"],
+    "userStatusCode": "ACTIVE"
 
 }
 
@@ -25,8 +28,8 @@ POST {{baseUrl}}/api/v1/auth/login
 Content-Type: application/json
 
 {
-    "email": "admin@massage.local",
-    "password": "noemi123"
+    "email": "omar@massage.local",
+    "password": "omar090"
 }
 
 
@@ -38,6 +41,17 @@ Content-Type: application/json
     "email": "admin@massage.local",
     "password": "noemi123"
 }
+
+###GET ALL USERS
+GET {{baseUrl}}/api/v1/users
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+
+###GET ALL USERS
+GET {{baseUrl}}/api/v1/users/3
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
 
 
 
@@ -56,7 +70,7 @@ Content-Type: application/json
 
 #####CATALOGS
 ###Get all catalogs
-GET {{baseUrl}}/api/v1/catalogs/USER_STATUS
+GET {{baseUrl}}/api/v1/catalogs/USER_STATUS_U
 Content-Type: application/json
 Authorization: Bearer {{accessToken}}
 

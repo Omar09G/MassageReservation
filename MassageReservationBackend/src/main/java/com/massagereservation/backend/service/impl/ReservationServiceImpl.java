@@ -16,8 +16,11 @@ import com.massagereservation.backend.repository.ReservationRepository;
 import com.massagereservation.backend.repository.ReservationStatusCatalogRepository;
 import com.massagereservation.backend.repository.ServiceLocationTypeCatalogRepository;
 import com.massagereservation.backend.service.reservation.ReservationService;
+import com.massagereservation.backend.util.GenericMessageCode;
+import com.massagereservation.backend.util.GenericMessageCodeError;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Objects;
@@ -46,17 +49,23 @@ public class ReservationServiceImpl implements ReservationService {
     AppUser customer =
         appUserRepository
             .findById(Objects.requireNonNull(customerUserId))
-            .orElseThrow(() -> new ResourceNotFoundException("Cliente no encontrado"));
+            .orElseThrow(
+                () ->
+                    new ResourceNotFoundException(
+                        GenericMessageCodeError.RESERVATION_USER_NOT_FOUND));
     AppUser therapist =
         appUserRepository
             .findById(Objects.requireNonNull(request.therapistUserId()))
-            .orElseThrow(() -> new ResourceNotFoundException("Masajista no encontrado"));
+            .orElseThrow(
+                () ->
+                    new ResourceNotFoundException(
+                        GenericMessageCodeError.RESERVATION_USER_NOT_FOUND));
 
     if ((request.massageTypeId() == null && request.massagePackageId() == null)
         || (request.massageTypeId() != null && request.massagePackageId() != null)) {
       throw new BusinessException(
-          "INVALID_RESERVATION_SERVICE",
-          "Debes indicar un masaje o un paquete, pero no ambos",
+          GenericMessageCodeError.INVALID_RESERVATION_SERVICE,
+          GenericMessageCodeError.INVALID_RESERVATION_SERVICE_MASSAGE,
           HttpStatus.BAD_REQUEST);
     }
 
@@ -69,17 +78,26 @@ public class ReservationServiceImpl implements ReservationService {
             ? null
             : massageTypeRepository
                 .findById(Objects.requireNonNull(request.massageTypeId()))
-                .orElseThrow(() -> new ResourceNotFoundException("Tipo de masaje no encontrado")));
+                .orElseThrow(
+                    () ->
+                        new ResourceNotFoundException(
+                            GenericMessageCodeError.RESERVATION_TYPE_MASSAGE_NOT_FOUND)));
     reservation.setMassagePackage(
         request.massagePackageId() == null
             ? null
             : massagePackageRepository
                 .findById(Objects.requireNonNull(request.massagePackageId()))
-                .orElseThrow(() -> new ResourceNotFoundException("Paquete no encontrado")));
+                .orElseThrow(
+                    () ->
+                        new ResourceNotFoundException(
+                            GenericMessageCodeError.RESERVATION_TYPE_MASSAGE_NOT_FOUND)));
     reservation.setServiceLocationType(
         serviceLocationTypeCatalogRepository
             .findByCode(request.serviceLocationTypeCode())
-            .orElseThrow(() -> new ResourceNotFoundException("Tipo de ubicación no encontrado")));
+            .orElseThrow(
+                () ->
+                    new ResourceNotFoundException(
+                        GenericMessageCodeError.RESERVATION_TYPE_MASSAGE_NOT_FOUND)));
     reservation.setServiceAddressLine(request.serviceAddressLine());
     reservation.setServiceNeighborhood(request.serviceNeighborhood());
     reservation.setServiceCity(request.serviceCity());
@@ -99,9 +117,11 @@ public class ReservationServiceImpl implements ReservationService {
     reservation.setTotalPrice(BigDecimal.ZERO);
     ReservationStatusCatalog pending =
         reservationStatusCatalogRepository
-            .findByCode("PENDING_APPROVAL")
+            .findByCode(GenericMessageCode.CODE_PENDING_APPROVAL)
             .orElseThrow(
-                () -> new ResourceNotFoundException("Estatus de reservación no encontrado"));
+                () ->
+                    new ResourceNotFoundException(
+                        GenericMessageCodeError.RESERVATION_STATUS_NOT_FOUND));
     reservation.setReservationStatus(pending);
     reservation.setCustomerNotes(request.customerNotes());
     reservation.setCreatedByUserId(customerUserId);
@@ -113,10 +133,10 @@ public class ReservationServiceImpl implements ReservationService {
         customerUserId,
         therapist.getUserId(),
         saved.getReservationId(),
-        "reservation",
+        GenericMessageCode.AUDIT_LOG_TABLA_RESERVATION,
         saved.getReservationId(),
-        "RESERVATION.CREATE",
-        "Creación de reservación",
+        GenericMessageCodeError.RESERVATION_CREATE,
+        GenericMessageCode.RESERVATION_CREATE,
         null,
         saved.getFolio());
     return reservationMapper.toResponse(saved);
@@ -129,7 +149,7 @@ public class ReservationServiceImpl implements ReservationService {
     List<Reservation> reservations = reservationRepository.findByCustomerUserUserId(customerUserId);
     if (reservations.isEmpty()) {
       throw new ResourceNotFoundException(
-          "No se encontraron reservaciones para el cliente: " + customerUserId);
+          GenericMessageCodeError.RESERVATION_NOT_FOUND_FOR_CUSTOMER + ": " + customerUserId);
     }
     return reservations.stream().map(reservationMapper::toResponse).toList();
   }
@@ -152,20 +172,25 @@ public class ReservationServiceImpl implements ReservationService {
     Reservation reservation =
         reservationRepository
             .findById(Objects.requireNonNull(reservationId))
-            .orElseThrow(() -> new ResourceNotFoundException("Reservación no encontrada"));
+            .orElseThrow(
+                () -> new ResourceNotFoundException(GenericMessageCodeError.RESERVATION_NOT_FOUND));
     ReservationStatusCatalog status =
         reservationStatusCatalogRepository
             .findByCode(request.statusCode())
             .orElseThrow(
-                () -> new ResourceNotFoundException("Estatus de reservación no encontrado"));
+                () ->
+                    new ResourceNotFoundException(
+                        GenericMessageCodeError.RESERVATION_STATUS_NOT_FOUND));
     reservation.setReservationStatus(status);
     reservation.setTherapistNotes(request.therapistNotes());
     reservation.setUpdatedByUserId(actorUserId);
-    if ("APPROVED".equals(status.getCode())) {
-      reservation.setApprovedAtLocal(LocalDateTime.now());
+    if (GenericMessageCode.CODE_APPROVED.equals(status.getCode())) {
+      reservation.setApprovedAtLocal(
+          LocalDateTime.now(ZoneId.of(GenericMessageCode.ZONE_ID_DEFAULT)));
     }
-    if (status.getCode().startsWith("CANCELLED")) {
-      reservation.setCancelledAtLocal(LocalDateTime.now());
+    if (GenericMessageCode.CODE_CANCELLED.equals(status.getCode())) {
+      reservation.setCancelledAtLocal(
+          LocalDateTime.now(ZoneId.of(GenericMessageCode.ZONE_ID_DEFAULT)));
     }
     auditService.log(
         actorUserId,
@@ -173,16 +198,18 @@ public class ReservationServiceImpl implements ReservationService {
         reservation.getCustomerUser().getUserId(),
         reservation.getTherapistUser().getUserId(),
         reservation.getReservationId(),
-        "reservation",
+        GenericMessageCode.AUDIT_LOG_TABLA_RESERVATION,
         reservation.getReservationId(),
-        "RESERVATION.STATUS_UPDATED",
-        "Cambio de estatus de reservación",
+        GenericMessageCodeError.RESERVATION_STATUS_UPDATED,
+        GenericMessageCodeError.RESERVATION_STATUS_CHANGE,
         null,
         status.getCode());
     return reservationMapper.toResponse(reservationRepository.save(reservation));
   }
 
   private String generateFolio() {
-    return "RES-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
+    return "RES-"
+        + LocalDateTime.now(ZoneId.of(GenericMessageCode.ZONE_ID_DEFAULT))
+            .format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
   }
 }

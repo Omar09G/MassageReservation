@@ -8,6 +8,7 @@ import com.massagereservation.backend.exception.BusinessException;
 import com.massagereservation.backend.exception.ResourceNotFoundException;
 import com.massagereservation.backend.repository.*;
 import com.massagereservation.backend.service.catalog.CatalogService;
+import com.massagereservation.backend.util.GenericMessageCodeError;
 import java.util.List;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
@@ -70,15 +71,12 @@ public class CatalogServiceImpl implements CatalogService {
       CatalogType type, CatalogUpsertRequest request, String traceId) {
     return switch (type) {
       case USER_TYPE ->
-          mapUserType(
-              userTypeCatalogRepository.save(
-                  applyBase(Objects.requireNonNull(new UserTypeCatalog()), request)));
+          mapUserType(userTypeCatalogRepository.save(applyBase(new UserTypeCatalog(), request)));
       case USER_STATUS ->
           mapUserStatus(
-              userStatusCatalogRepository.save(
-                  applyBase(Objects.requireNonNull(new UserStatusCatalog()), request)));
+              userStatusCatalogRepository.save(applyBase(new UserStatusCatalog(), request)));
       case DAY_OF_WEEK -> {
-        DayOfWeekCatalog entity = Objects.requireNonNull(new DayOfWeekCatalog());
+        DayOfWeekCatalog entity = new DayOfWeekCatalog();
         entity.setCode(required(request.code(), "code"));
         entity.setName(required(request.name(), "name"));
         entity.setIsoDayNumber(request.isoDayNumber());
@@ -87,25 +85,24 @@ public class CatalogServiceImpl implements CatalogService {
       case SERVICE_LOCATION_TYPE ->
           mapServiceLocation(
               serviceLocationTypeCatalogRepository.save(
-                  applyBase(Objects.requireNonNull(new ServiceLocationTypeCatalog()), request)));
+                  applyBase(new ServiceLocationTypeCatalog(), request)));
       case RESERVATION_STATUS -> {
-        ReservationStatusCatalog entity =
-            applyBase(Objects.requireNonNull(new ReservationStatusCatalog()), request);
+        ReservationStatusCatalog entity = applyBase(new ReservationStatusCatalog(), request);
         entity.setTerminal(Boolean.TRUE.equals(request.active()));
         yield mapReservationStatus(reservationStatusCatalogRepository.save(entity));
       }
       case NOTIFICATION_CHANNEL ->
           mapNotificationChannel(
               notificationChannelCatalogRepository.save(
-                  applyBase(Objects.requireNonNull(new NotificationChannelCatalog()), request)));
+                  applyBase(new NotificationChannelCatalog(), request)));
       case NOTIFICATION_STATUS ->
           mapNotificationStatus(
               notificationStatusCatalogRepository.save(
-                  applyBase(Objects.requireNonNull(new NotificationStatusCatalog()), request)));
+                  applyBase(new NotificationStatusCatalog(), request)));
       case MASSAGE_CATEGORY ->
           mapMassageCategory(
               massageCategoryCatalogRepository.save(
-                  applyBase(Objects.requireNonNull(new MassageCategoryCatalog()), request)));
+                  applyBase(new MassageCategoryCatalog(), request)));
       case SYSTEM_SETTING -> {
         SystemSetting entity = new SystemSetting();
         entity.setSettingKey(required(request.settingKey(), "settingKey"));
@@ -246,7 +243,8 @@ public class CatalogServiceImpl implements CatalogService {
       org.springframework.data.jpa.repository.JpaRepository<T, Long> repository, @NonNull Long id) {
     return repository
         .findById(id)
-        .orElseThrow(() -> new ResourceNotFoundException("Registro de catálogo no encontrado"));
+        .orElseThrow(
+            () -> new ResourceNotFoundException(GenericMessageCodeError.CATALOG_NOT_FOUND));
   }
 
   private <T extends BaseCodeCatalogEntity> T applyBase(T entity, CatalogUpsertRequest request) {
@@ -269,8 +267,8 @@ public class CatalogServiceImpl implements CatalogService {
   private String required(String value, String field) {
     if (value == null || value.isBlank()) {
       throw new BusinessException(
-          "CATALOG_FIELD_REQUIRED",
-          "El campo " + field + " es obligatorio",
+          GenericMessageCodeError.CATALOG_FIELD_REQUIRED,
+          GenericMessageCodeError.FIELD_IS_REQUIRED + ": " + field,
           HttpStatus.BAD_REQUEST);
     }
     return value;
