@@ -20,6 +20,8 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Objects;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -40,27 +42,32 @@ public class ReservationServiceImpl implements ReservationService {
 
     @Override
     @Transactional
-    public ReservationResponse createReservation(Long customerUserId, ReservationCreateRequest request, String traceId) {
-        AppUser customer = appUserRepository.findById(customerUserId)
-            .orElseThrow(() -> new ResourceNotFoundException("Cliente no encontrado"));
-        AppUser therapist = appUserRepository.findById(request.therapistUserId())
-            .orElseThrow(() -> new ResourceNotFoundException("Masajista no encontrado"));
+    public ReservationResponse createReservation(Long customerUserId, ReservationCreateRequest request,
+            String traceId) {
+        AppUser customer = appUserRepository.findById(Objects.requireNonNull(customerUserId))
+                .orElseThrow(() -> new ResourceNotFoundException("Cliente no encontrado"));
+        AppUser therapist = appUserRepository.findById(Objects.requireNonNull(request.therapistUserId()))
+                .orElseThrow(() -> new ResourceNotFoundException("Masajista no encontrado"));
 
         if ((request.massageTypeId() == null && request.massagePackageId() == null)
-            || (request.massageTypeId() != null && request.massagePackageId() != null)) {
-            throw new BusinessException("INVALID_RESERVATION_SERVICE", "Debes indicar un masaje o un paquete, pero no ambos", HttpStatus.BAD_REQUEST);
+                || (request.massageTypeId() != null && request.massagePackageId() != null)) {
+            throw new BusinessException("INVALID_RESERVATION_SERVICE",
+                    "Debes indicar un masaje o un paquete, pero no ambos", HttpStatus.BAD_REQUEST);
         }
 
         Reservation reservation = new Reservation();
         reservation.setFolio(generateFolio());
         reservation.setCustomerUser(customer);
         reservation.setTherapistUser(therapist);
-        reservation.setMassageType(request.massageTypeId() == null ? null :
-            massageTypeRepository.findById(request.massageTypeId()).orElseThrow(() -> new ResourceNotFoundException("Tipo de masaje no encontrado")));
-        reservation.setMassagePackage(request.massagePackageId() == null ? null :
-            massagePackageRepository.findById(request.massagePackageId()).orElseThrow(() -> new ResourceNotFoundException("Paquete no encontrado")));
-        reservation.setServiceLocationType(serviceLocationTypeCatalogRepository.findByCode(request.serviceLocationTypeCode())
-            .orElseThrow(() -> new ResourceNotFoundException("Tipo de ubicación no encontrado")));
+        reservation.setMassageType(request.massageTypeId() == null ? null
+                : massageTypeRepository.findById(Objects.requireNonNull(request.massageTypeId()))
+                        .orElseThrow(() -> new ResourceNotFoundException("Tipo de masaje no encontrado")));
+        reservation.setMassagePackage(request.massagePackageId() == null ? null
+                : massagePackageRepository.findById(Objects.requireNonNull(request.massagePackageId()))
+                        .orElseThrow(() -> new ResourceNotFoundException("Paquete no encontrado")));
+        reservation.setServiceLocationType(
+                serviceLocationTypeCatalogRepository.findByCode(request.serviceLocationTypeCode())
+                        .orElseThrow(() -> new ResourceNotFoundException("Tipo de ubicación no encontrado")));
         reservation.setServiceAddressLine(request.serviceAddressLine());
         reservation.setServiceNeighborhood(request.serviceNeighborhood());
         reservation.setServiceCity(request.serviceCity());
@@ -70,21 +77,22 @@ public class ReservationServiceImpl implements ReservationService {
         reservation.setScheduledStartAtLocal(request.scheduledStartAtLocal());
         reservation.setScheduledEndAtLocal(request.scheduledEndAtLocal());
         reservation.setRequestedDurationMinutes((short) java.time.Duration
-            .between(request.scheduledStartAtLocal(), request.scheduledEndAtLocal())
-            .toMinutes());
+                .between(request.scheduledStartAtLocal(), request.scheduledEndAtLocal())
+                .toMinutes());
         reservation.setBasePrice(BigDecimal.ZERO);
         reservation.setHomeServiceExtraPct(BigDecimal.ZERO);
         reservation.setHomeServiceExtraAmount(BigDecimal.ZERO);
         reservation.setTotalPrice(BigDecimal.ZERO);
         ReservationStatusCatalog pending = reservationStatusCatalogRepository.findByCode("PENDING_APPROVAL")
-            .orElseThrow(() -> new ResourceNotFoundException("Estatus de reservación no encontrado"));
+                .orElseThrow(() -> new ResourceNotFoundException("Estatus de reservación no encontrado"));
         reservation.setReservationStatus(pending);
         reservation.setCustomerNotes(request.customerNotes());
         reservation.setCreatedByUserId(customerUserId);
         reservation.setUpdatedByUserId(customerUserId);
         Reservation saved = reservationRepository.save(reservation);
         auditService.log(customerUserId, null, customerUserId, therapist.getUserId(), saved.getReservationId(),
-            "reservation", saved.getReservationId(), "RESERVATION.CREATE", "Creación de reservación", null, saved.getFolio());
+                "reservation", saved.getReservationId(), "RESERVATION.CREATE", "Creación de reservación", null,
+                saved.getFolio());
         return reservationMapper.toResponse(saved);
     }
 
@@ -102,16 +110,18 @@ public class ReservationServiceImpl implements ReservationService {
     @Override
     @Transactional(readOnly = true)
     public List<ReservationResponse> listForTherapist(Long therapistUserId) {
-        return reservationRepository.findByTherapistUserUserId(therapistUserId).stream().map(reservationMapper::toResponse).toList();
+        return reservationRepository.findByTherapistUserUserId(therapistUserId).stream()
+                .map(reservationMapper::toResponse).toList();
     }
 
     @Override
     @Transactional
-    public ReservationResponse updateStatus(Long reservationId, Long actorUserId, ReservationStatusChangeRequest request, String traceId) {
-        Reservation reservation = reservationRepository.findById(reservationId)
-            .orElseThrow(() -> new ResourceNotFoundException("Reservación no encontrada"));
+    public ReservationResponse updateStatus(Long reservationId, Long actorUserId,
+            ReservationStatusChangeRequest request, String traceId) {
+        Reservation reservation = reservationRepository.findById(Objects.requireNonNull(reservationId))
+                .orElseThrow(() -> new ResourceNotFoundException("Reservación no encontrada"));
         ReservationStatusCatalog status = reservationStatusCatalogRepository.findByCode(request.statusCode())
-            .orElseThrow(() -> new ResourceNotFoundException("Estatus de reservación no encontrado"));
+                .orElseThrow(() -> new ResourceNotFoundException("Estatus de reservación no encontrado"));
         reservation.setReservationStatus(status);
         reservation.setTherapistNotes(request.therapistNotes());
         reservation.setUpdatedByUserId(actorUserId);
@@ -121,9 +131,10 @@ public class ReservationServiceImpl implements ReservationService {
         if (status.getCode().startsWith("CANCELLED")) {
             reservation.setCancelledAtLocal(LocalDateTime.now());
         }
-        auditService.log(actorUserId, null, reservation.getCustomerUser().getUserId(), reservation.getTherapistUser().getUserId(),
-            reservation.getReservationId(), "reservation", reservation.getReservationId(),
-            "RESERVATION.STATUS_UPDATED", "Cambio de estatus de reservación", null, status.getCode());
+        auditService.log(actorUserId, null, reservation.getCustomerUser().getUserId(),
+                reservation.getTherapistUser().getUserId(),
+                reservation.getReservationId(), "reservation", reservation.getReservationId(),
+                "RESERVATION.STATUS_UPDATED", "Cambio de estatus de reservación", null, status.getCode());
         return reservationMapper.toResponse(reservationRepository.save(reservation));
     }
 

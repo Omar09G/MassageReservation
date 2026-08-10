@@ -9,6 +9,8 @@ import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
 import java.util.Base64;
+import java.util.Objects;
+
 import org.springframework.lang.NonNull;
 import com.massagereservation.backend.config.AppProperties;
 import com.massagereservation.backend.exception.InvalidTokenException;
@@ -58,7 +60,7 @@ public class JwtKeyProvider {
 
     private PrivateKey loadPrivateKey(@NonNull String location) {
         try {
-            String content = resourceLoader.getResource(location).getContentAsString(StandardCharsets.UTF_8);
+            String content = resourceLoader.getResource(location).getContentAsString(Objects.requireNonNull(StandardCharsets.UTF_8));
             String normalized = normalizePem(content, "PRIVATE KEY");
             byte[] decoded = Base64.getDecoder().decode(normalized);
             return KeyFactory.getInstance("RSA").generatePrivate(new PKCS8EncodedKeySpec(decoded));
@@ -69,7 +71,7 @@ public class JwtKeyProvider {
 
     private PublicKey loadPublicKey(@NonNull String location) {
         try {
-            String content = resourceLoader.getResource(location).getContentAsString(StandardCharsets.UTF_8);
+            String content = resourceLoader.getResource(location).getContentAsString(Objects.requireNonNull(StandardCharsets.UTF_8));
             String normalized = normalizePem(content, "PUBLIC KEY");
             byte[] decoded = Base64.getDecoder().decode(normalized);
             return KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(decoded));

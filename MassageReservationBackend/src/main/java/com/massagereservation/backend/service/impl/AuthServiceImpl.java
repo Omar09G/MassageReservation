@@ -1,5 +1,17 @@
 package com.massagereservation.backend.service.impl;
 
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import org.springframework.lang.NonNull;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.massagereservation.backend.dto.request.ChangePasswordRequest;
 import com.massagereservation.backend.dto.request.LoginRequest;
 import com.massagereservation.backend.dto.request.RefreshTokenRequest;
@@ -7,7 +19,6 @@ import com.massagereservation.backend.dto.request.RegisterRequest;
 import com.massagereservation.backend.dto.request.UserCreateRequest;
 import com.massagereservation.backend.dto.response.LoginResponse;
 import com.massagereservation.backend.entity.AppUser;
-import com.massagereservation.backend.entity.Role;
 import com.massagereservation.backend.entity.UserRole;
 import com.massagereservation.backend.exception.InvalidTokenException;
 import com.massagereservation.backend.exception.UnauthorizedException;
@@ -21,16 +32,8 @@ import com.massagereservation.backend.security.service.TokenSessionService;
 import com.massagereservation.backend.service.RateLimitService;
 import com.massagereservation.backend.service.UserService;
 import com.massagereservation.backend.service.auth.AuthService;
-import java.time.LocalDateTime;
-import java.util.Set;
-import java.util.UUID;
-import java.util.stream.Collectors;
+
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.lang.NonNull;
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -50,16 +53,19 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public LoginResponse register(RegisterRequest request, String traceId, String remoteIp) {
         rateLimitService.checkRegisterLimit(remoteIp);
-        return createSession(userService.createUser(new UserCreateRequest(
-                request.email(),
-                request.password(),
-                request.firstName(),
-                request.lastName(),
-                request.phoneNumber(),
-                request.birthDate(),
-                "CUSTOMER",
-                "ACTIVE",
-                Set.of("ROLE_CUSTOMER")), null, traceId).userId(), traceId, "AUTH.REGISTER");
+        return createSession(
+                Objects.requireNonNull(
+                        userService.createUser(new UserCreateRequest(
+                                request.email(),
+                                request.password(),
+                                request.firstName(),
+                                request.lastName(),
+                                request.phoneNumber(),
+                                request.birthDate(),
+                                "CUSTOMER",
+                                "ACTIVE",
+                                Set.of("ROLE_CUSTOMER")), null, traceId).userId()),
+                traceId, "AUTH.REGISTER");
     }
 
     @Override
@@ -72,7 +78,7 @@ public class AuthServiceImpl implements AuthService {
             throw new UnauthorizedException("Credenciales inválidas");
         }
         user.setLastLoginAtLocal(LocalDateTime.now());
-        return createSession(user.getUserId(), traceId, "AUTH.LOGIN");
+        return createSession(Objects.requireNonNull(user.getUserId()), traceId, "AUTH.LOGIN");
     }
 
     @Override
@@ -84,7 +90,7 @@ public class AuthServiceImpl implements AuthService {
                 || !tokenSessionService.isSessionActive(claims.userId(), claims.sessionId())) {
             throw new InvalidTokenException("Refresh token inválido o revocado");
         }
-        return createSession(claims.userId(), traceId, "AUTH.REFRESH");
+        return createSession(Objects.requireNonNull(claims.userId()), traceId, "AUTH.REFRESH");
     }
 
     @Override
@@ -135,8 +141,8 @@ public class AuthServiceImpl implements AuthService {
         }
 
         Set<String> roles = userRoles.stream()
-                .map(UserRole::getRole)
-                .map(Role::getCode)
+                .map(listUserRole -> listUserRole.getRole())
+                .map(listRole -> listRole.getCode())
                 .collect(Collectors.toSet());
         Set<String> permissions = userRoleRepository.findPermissionsByUserId(user.getUserId());
         String sessionId = UUID.randomUUID().toString();

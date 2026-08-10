@@ -13,6 +13,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.Objects;
+import org.springframework.lang.NonNull;
 
 @Service
 @RequiredArgsConstructor
@@ -53,29 +55,36 @@ public class CatalogServiceImpl implements CatalogService {
     @Transactional
     public CatalogItemResponse create(CatalogType type, CatalogUpsertRequest request, String traceId) {
         return switch (type) {
-            case USER_TYPE -> mapUserType(userTypeCatalogRepository.save(applyBase(new UserTypeCatalog(), request)));
+            case USER_TYPE -> mapUserType(
+                    userTypeCatalogRepository.save(applyBase(Objects.requireNonNull(new UserTypeCatalog()), request)));
             case USER_STATUS ->
-                mapUserStatus(userStatusCatalogRepository.save(applyBase(new UserStatusCatalog(), request)));
+                mapUserStatus(userStatusCatalogRepository
+                        .save(applyBase(Objects.requireNonNull(new UserStatusCatalog()), request)));
             case DAY_OF_WEEK -> {
-                DayOfWeekCatalog entity = new DayOfWeekCatalog();
+                DayOfWeekCatalog entity = Objects.requireNonNull(new DayOfWeekCatalog());
                 entity.setCode(required(request.code(), "code"));
                 entity.setName(required(request.name(), "name"));
                 entity.setIsoDayNumber(request.isoDayNumber());
                 yield mapDay(dayOfWeekCatalogRepository.save(entity));
             }
             case SERVICE_LOCATION_TYPE -> mapServiceLocation(
-                    serviceLocationTypeCatalogRepository.save(applyBase(new ServiceLocationTypeCatalog(), request)));
+                    serviceLocationTypeCatalogRepository
+                            .save(applyBase(Objects.requireNonNull(new ServiceLocationTypeCatalog()), request)));
             case RESERVATION_STATUS -> {
-                ReservationStatusCatalog entity = applyBase(new ReservationStatusCatalog(), request);
+                ReservationStatusCatalog entity = applyBase(Objects.requireNonNull(new ReservationStatusCatalog()),
+                        request);
                 entity.setTerminal(Boolean.TRUE.equals(request.active()));
                 yield mapReservationStatus(reservationStatusCatalogRepository.save(entity));
             }
             case NOTIFICATION_CHANNEL -> mapNotificationChannel(
-                    notificationChannelCatalogRepository.save(applyBase(new NotificationChannelCatalog(), request)));
+                    notificationChannelCatalogRepository
+                            .save(applyBase(Objects.requireNonNull(new NotificationChannelCatalog()), request)));
             case NOTIFICATION_STATUS -> mapNotificationStatus(
-                    notificationStatusCatalogRepository.save(applyBase(new NotificationStatusCatalog(), request)));
+                    notificationStatusCatalogRepository
+                            .save(applyBase(Objects.requireNonNull(new NotificationStatusCatalog()), request)));
             case MASSAGE_CATEGORY -> mapMassageCategory(
-                    massageCategoryCatalogRepository.save(applyBase(new MassageCategoryCatalog(), request)));
+                    massageCategoryCatalogRepository
+                            .save(applyBase(Objects.requireNonNull(new MassageCategoryCatalog()), request)));
             case SYSTEM_SETTING -> {
                 SystemSetting entity = new SystemSetting();
                 entity.setSettingKey(required(request.settingKey(), "settingKey"));
@@ -91,33 +100,52 @@ public class CatalogServiceImpl implements CatalogService {
     public CatalogItemResponse update(CatalogType type, Long itemId, CatalogUpsertRequest request, String traceId) {
         return switch (type) {
             case USER_TYPE -> mapUserType(
-                    userTypeCatalogRepository.save(applyBase(fetch(userTypeCatalogRepository, itemId), request)));
+                    userTypeCatalogRepository.save(applyBase(
+                            Objects.requireNonNull(fetch(userTypeCatalogRepository, Objects.requireNonNull(itemId))),
+                            request)));
             case USER_STATUS -> mapUserStatus(
-                    userStatusCatalogRepository.save(applyBase(fetch(userStatusCatalogRepository, itemId), request)));
+                    userStatusCatalogRepository.save(applyBase(
+                            Objects.requireNonNull(fetch(userStatusCatalogRepository, Objects.requireNonNull(itemId))),
+                            request)));
             case DAY_OF_WEEK -> {
-                DayOfWeekCatalog entity = fetch(dayOfWeekCatalogRepository, itemId);
+                DayOfWeekCatalog entity = fetch(dayOfWeekCatalogRepository, Objects.requireNonNull(itemId));
                 entity.setCode(required(request.code(), "code"));
                 entity.setName(required(request.name(), "name"));
                 entity.setIsoDayNumber(request.isoDayNumber());
                 yield mapDay(dayOfWeekCatalogRepository.save(entity));
             }
             case SERVICE_LOCATION_TYPE -> mapServiceLocation(serviceLocationTypeCatalogRepository
-                    .save(applyBase(fetch(serviceLocationTypeCatalogRepository, itemId), request)));
+                    .save(applyBase(
+                            Objects.requireNonNull(
+                                    fetch(serviceLocationTypeCatalogRepository, Objects.requireNonNull(itemId))),
+                            request)));
             case RESERVATION_STATUS -> {
-                ReservationStatusCatalog entity = applyBase(fetch(reservationStatusCatalogRepository, itemId), request);
+                ReservationStatusCatalog entity = applyBase(Objects.requireNonNull(
+                        fetch(reservationStatusCatalogRepository, Objects.requireNonNull(itemId))), request);
+
                 if (request.active() != null) {
                     entity.setTerminal(request.active());
                 }
-                yield mapReservationStatus(reservationStatusCatalogRepository.save(entity));
+                yield mapReservationStatus(reservationStatusCatalogRepository.save(Objects.requireNonNull(entity)));
             }
             case NOTIFICATION_CHANNEL -> mapNotificationChannel(notificationChannelCatalogRepository
-                    .save(applyBase(fetch(notificationChannelCatalogRepository, itemId), request)));
+                    .save(applyBase(
+                            Objects.requireNonNull(
+                                    fetch(notificationChannelCatalogRepository, Objects.requireNonNull(itemId))),
+                            request)));
             case NOTIFICATION_STATUS -> mapNotificationStatus(notificationStatusCatalogRepository
-                    .save(applyBase(fetch(notificationStatusCatalogRepository, itemId), request)));
+                    .save(applyBase(
+                            Objects.requireNonNull(
+                                    fetch(notificationStatusCatalogRepository, Objects.requireNonNull(itemId))),
+                            request)));
             case MASSAGE_CATEGORY -> mapMassageCategory(massageCategoryCatalogRepository
-                    .save(applyBase(fetch(massageCategoryCatalogRepository, itemId), request)));
+                    .save(applyBase(
+                            Objects.requireNonNull(
+                                    fetch(massageCategoryCatalogRepository, Objects.requireNonNull(itemId))),
+                            request)));
             case SYSTEM_SETTING -> {
-                SystemSetting entity = fetch(systemSettingRepository, itemId);
+                SystemSetting entity = Objects
+                        .requireNonNull(fetch(systemSettingRepository, Objects.requireNonNull(itemId)));
                 entity.setSettingKey(required(request.settingKey(), "settingKey"));
                 entity.setSettingValue(required(request.settingValue(), "settingValue"));
                 entity.setDescription(request.description());
@@ -130,24 +158,41 @@ public class CatalogServiceImpl implements CatalogService {
     @Transactional
     public void delete(CatalogType type, Long itemId, String traceId) {
         switch (type) {
-            case USER_TYPE -> userTypeCatalogRepository.delete(fetch(userTypeCatalogRepository, itemId));
-            case USER_STATUS -> userStatusCatalogRepository.delete(fetch(userStatusCatalogRepository, itemId));
-            case DAY_OF_WEEK -> dayOfWeekCatalogRepository.delete(fetch(dayOfWeekCatalogRepository, itemId));
+            case USER_TYPE ->
+                userTypeCatalogRepository.delete(
+                        Objects.requireNonNull(fetch(userTypeCatalogRepository, Objects.requireNonNull(itemId))));
+            case USER_STATUS ->
+                userStatusCatalogRepository.delete(
+                        Objects.requireNonNull(fetch(userStatusCatalogRepository, Objects.requireNonNull(itemId))));
+            case DAY_OF_WEEK ->
+                dayOfWeekCatalogRepository.delete(
+                        Objects.requireNonNull(fetch(dayOfWeekCatalogRepository, Objects.requireNonNull(itemId))));
             case SERVICE_LOCATION_TYPE ->
-                serviceLocationTypeCatalogRepository.delete(fetch(serviceLocationTypeCatalogRepository, itemId));
+                serviceLocationTypeCatalogRepository
+                        .delete(Objects.requireNonNull(
+                                fetch(serviceLocationTypeCatalogRepository, Objects.requireNonNull(itemId))));
             case RESERVATION_STATUS ->
-                reservationStatusCatalogRepository.delete(fetch(reservationStatusCatalogRepository, itemId));
+                reservationStatusCatalogRepository
+                        .delete(Objects.requireNonNull(
+                                fetch(reservationStatusCatalogRepository, Objects.requireNonNull(itemId))));
             case NOTIFICATION_CHANNEL ->
-                notificationChannelCatalogRepository.delete(fetch(notificationChannelCatalogRepository, itemId));
+                notificationChannelCatalogRepository
+                        .delete(Objects.requireNonNull(
+                                fetch(notificationChannelCatalogRepository, Objects.requireNonNull(itemId))));
             case NOTIFICATION_STATUS ->
-                notificationStatusCatalogRepository.delete(fetch(notificationStatusCatalogRepository, itemId));
+                notificationStatusCatalogRepository
+                        .delete(Objects.requireNonNull(
+                                fetch(notificationStatusCatalogRepository, Objects.requireNonNull(itemId))));
             case MASSAGE_CATEGORY ->
-                massageCategoryCatalogRepository.delete(fetch(massageCategoryCatalogRepository, itemId));
-            case SYSTEM_SETTING -> systemSettingRepository.delete(fetch(systemSettingRepository, itemId));
+                massageCategoryCatalogRepository
+                        .delete(Objects.requireNonNull(
+                                fetch(massageCategoryCatalogRepository, Objects.requireNonNull(itemId))));
+            case SYSTEM_SETTING -> systemSettingRepository
+                    .delete(Objects.requireNonNull(fetch(systemSettingRepository, Objects.requireNonNull(itemId))));
         }
     }
 
-    private <T> T fetch(org.springframework.data.jpa.repository.JpaRepository<T, Long> repository, Long id) {
+    private <T> T fetch(org.springframework.data.jpa.repository.JpaRepository<T, Long> repository, @NonNull Long id) {
         return repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Registro de catálogo no encontrado"));
     }
