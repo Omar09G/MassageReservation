@@ -11,6 +11,4 @@ public record LoginResponse(
     String email,
     String userType,
     Set<String> roles,
-    Set<String> permissions
-) {
-}
+    Set<String> permissions) {}

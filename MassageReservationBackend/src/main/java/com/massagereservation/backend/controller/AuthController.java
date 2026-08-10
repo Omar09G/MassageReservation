@@ -20,42 +20,56 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class AuthController {
 
-    private final AuthService authService;
+  private final AuthService authService;
 
-    @PostMapping("/register")
-    public ApiResponse<LoginResponse> register(@Valid @RequestBody RegisterRequest request, HttpServletRequest httpRequest) {
-        String traceId = TraceIdUtils.getOrCreate(httpRequest);
-        return ApiResponse.success("Registro exitoso",
-            authService.register(request, traceId, httpRequest.getRemoteAddr()), traceId);
-    }
+  @PostMapping("/register")
+  public ApiResponse<LoginResponse> register(
+      @Valid @RequestBody RegisterRequest request, HttpServletRequest httpRequest) {
+    String traceId = TraceIdUtils.getOrCreate(httpRequest);
+    return ApiResponse.success(
+        "Registro exitoso",
+        authService.register(request, traceId, httpRequest.getRemoteAddr()),
+        traceId);
+  }
 
-    @PostMapping("/login")
-    public ApiResponse<LoginResponse> login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
-        String traceId = TraceIdUtils.getOrCreate(httpRequest);
-        return ApiResponse.success("Inicio de sesión exitoso",
-            authService.login(request, traceId, httpRequest.getRemoteAddr()), traceId);
-    }
+  @PostMapping("/login")
+  public ApiResponse<LoginResponse> login(
+      @Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
+    String traceId = TraceIdUtils.getOrCreate(httpRequest);
+    return ApiResponse.success(
+        "Inicio de sesión exitoso",
+        authService.login(request, traceId, httpRequest.getRemoteAddr()),
+        traceId);
+  }
 
-    @PostMapping("/refresh")
-    public ApiResponse<LoginResponse> refresh(@Valid @RequestBody RefreshTokenRequest request, HttpServletRequest httpRequest) {
-        String traceId = TraceIdUtils.getOrCreate(httpRequest);
-        return ApiResponse.success("Refresh exitoso",
-            authService.refresh(request, traceId, httpRequest.getRemoteAddr()), traceId);
-    }
+  @PostMapping("/refresh")
+  public ApiResponse<LoginResponse> refresh(
+      @Valid @RequestBody RefreshTokenRequest request, HttpServletRequest httpRequest) {
+    String traceId = TraceIdUtils.getOrCreate(httpRequest);
+    return ApiResponse.success(
+        "Refresh exitoso",
+        authService.refresh(request, traceId, httpRequest.getRemoteAddr()),
+        traceId);
+  }
 
-    @PostMapping("/logout")
-    public ApiResponse<Void> logout(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
-        HttpServletRequest httpRequest) {
-        String traceId = TraceIdUtils.getOrCreate(httpRequest);
-        String token = authorization != null && authorization.startsWith("Bearer ") ? authorization.substring(7) : "";
-        authService.logout(token, traceId);
-        return ApiResponse.success("Logout exitoso", null, traceId);
-    }
+  @PostMapping("/logout")
+  public ApiResponse<Void> logout(
+      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
+      HttpServletRequest httpRequest) {
+    String traceId = TraceIdUtils.getOrCreate(httpRequest);
+    String token =
+        authorization != null && authorization.startsWith("Bearer ")
+            ? authorization.substring(7)
+            : "";
+    authService.logout(token, traceId);
+    return ApiResponse.success("Logout exitoso", null, traceId);
+  }
 
-    @PostMapping("/change-password")
-    public ApiResponse<Void> changePassword(@Valid @RequestBody ChangePasswordRequest request, HttpServletRequest httpRequest) {
-        String traceId = TraceIdUtils.getOrCreate(httpRequest);
-        authService.changePassword(SecurityUtils.currentUser().userId(), request, traceId);
-        return ApiResponse.success("Contraseña actualizada", null, traceId);
-    }
+  @PostMapping("/change-password")
+  public ApiResponse<Void> changePassword(
+      @Valid @RequestBody ChangePasswordRequest request, HttpServletRequest httpRequest) {
+    String traceId = TraceIdUtils.getOrCreate(httpRequest);
+    authService.changePassword(SecurityUtils.currentUser().userId(), request, traceId);
+    return ApiResponse.success("Contraseña actualizada", null, traceId);
+  }
 }

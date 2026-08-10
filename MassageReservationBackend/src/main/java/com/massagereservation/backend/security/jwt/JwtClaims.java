@@ -16,6 +16,4 @@ public record JwtClaims(
     Set<String> roles,
     Set<String> permissions,
     Instant issuedAt,
-    Instant expiresAt
-) {
-}
+    Instant expiresAt) {}

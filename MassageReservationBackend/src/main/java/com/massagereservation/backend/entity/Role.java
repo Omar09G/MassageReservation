@@ -10,14 +10,14 @@ import lombok.Setter;
 @Table(name = "role", schema = "massage_reservation")
 public class Role extends BaseCodeCatalogEntity {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "role_id")
-    private Long roleId;
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  @Column(name = "role_id")
+  private Long roleId;
 
-    @Column(name = "is_system", nullable = false)
-    private Boolean system = true;
+  @Column(name = "is_system", nullable = false)
+  private Boolean system = true;
 
-    @Column(nullable = false)
-    private Boolean active = true;
+  @Column(nullable = false)
+  private Boolean active = true;
 }

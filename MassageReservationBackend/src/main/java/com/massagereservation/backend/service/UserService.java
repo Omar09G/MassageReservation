@@ -8,13 +8,19 @@ import java.util.List;
 
 public interface UserService {
 
-    UserResponse createUser(UserCreateRequest request, Long actorUserId, String traceId);
+  UserResponse createUser(UserCreateRequest request, Long actorUserId, String traceId);
 
-    List<UserResponse> listUsers();
+  List<UserResponse> listUsers();
 
-    UserResponse getUser(Long userId);
+  UserResponse getUser(Long userId);
 
-    UserResponse updateUser(Long userId, UserUpdateRequest request, Long actorUserId, boolean adminUpdate, String traceId);
+  UserResponse updateUser(
+      Long userId,
+      UserUpdateRequest request,
+      Long actorUserId,
+      boolean adminUpdate,
+      String traceId);
 
-    UserResponse assignRoles(Long userId, UserRoleAssignRequest request, Long actorUserId, String traceId);
+  UserResponse assignRoles(
+      Long userId, UserRoleAssignRequest request, Long actorUserId, String traceId);
 }

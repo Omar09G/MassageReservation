@@ -10,8 +10,8 @@ import lombok.Setter;
 @Table(name = "notification_status_catalog", schema = "massage_reservation")
 public class NotificationStatusCatalog extends BaseCodeCatalogEntity {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "notification_status_id")
-    private Long notificationStatusId;
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  @Column(name = "notification_status_id")
+  private Long notificationStatusId;
 }

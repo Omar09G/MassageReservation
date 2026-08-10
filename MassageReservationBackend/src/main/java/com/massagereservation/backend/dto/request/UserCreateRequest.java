@@ -15,6 +15,4 @@ public record UserCreateRequest(
     LocalDate birthDate,
     @NotBlank String userTypeCode,
     @NotBlank String userStatusCode,
-    @NotEmpty Set<String> roleCodes
-) {
-}
+    @NotEmpty Set<String> roleCodes) {}

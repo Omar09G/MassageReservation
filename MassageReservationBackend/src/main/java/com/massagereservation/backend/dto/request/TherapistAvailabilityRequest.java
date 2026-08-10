@@ -13,6 +13,4 @@ public record TherapistAvailabilityRequest(
     LocalDate validFrom,
     LocalDate validTo,
     @NotBlank String serviceLocationTypeCode,
-    Boolean active
-) {
-}
+    Boolean active) {}

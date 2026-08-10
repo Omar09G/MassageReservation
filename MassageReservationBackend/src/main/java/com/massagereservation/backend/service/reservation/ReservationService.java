@@ -7,11 +7,13 @@ import java.util.List;
 
 public interface ReservationService {
 
-    ReservationResponse createReservation(Long customerUserId, ReservationCreateRequest request, String traceId);
+  ReservationResponse createReservation(
+      Long customerUserId, ReservationCreateRequest request, String traceId);
 
-    List<ReservationResponse> listForCustomer(Long customerUserId);
+  List<ReservationResponse> listForCustomer(Long customerUserId);
 
-    List<ReservationResponse> listForTherapist(Long therapistUserId);
+  List<ReservationResponse> listForTherapist(Long therapistUserId);
 
-    ReservationResponse updateStatus(Long reservationId, Long actorUserId, ReservationStatusChangeRequest request, String traceId);
+  ReservationResponse updateStatus(
+      Long reservationId, Long actorUserId, ReservationStatusChangeRequest request, String traceId);
 }

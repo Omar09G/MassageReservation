@@ -16,11 +16,11 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 @EntityListeners(AuditingEntityListener.class)
 public abstract class BaseLocalAuditEntity {
 
-    @CreatedDate
-    @Column(name = "created_at_local", nullable = false, updatable = false)
-    private LocalDateTime createdAtLocal;
+  @CreatedDate
+  @Column(name = "created_at_local", nullable = false, updatable = false)
+  private LocalDateTime createdAtLocal;
 
-    @LastModifiedDate
-    @Column(name = "updated_at_local", nullable = false)
-    private LocalDateTime updatedAtLocal;
+  @LastModifiedDate
+  @Column(name = "updated_at_local", nullable = false)
+  private LocalDateTime updatedAtLocal;
 }

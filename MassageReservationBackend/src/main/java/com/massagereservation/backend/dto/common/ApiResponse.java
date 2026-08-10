@@ -11,27 +11,27 @@ public record ApiResponse<T>(
     T data,
     List<ApiErrorDetail> errors,
     LocalDateTime timestamp,
-    String traceId
-) {
-    public static <T> ApiResponse<T> success(String message, T data, String traceId) {
-        return ApiResponse.<T>builder()
-            .success(true)
-            .message(message)
-            .data(data)
-            .errors(List.of())
-            .timestamp(LocalDateTime.now())
-            .traceId(traceId)
-            .build();
-    }
+    String traceId) {
+  public static <T> ApiResponse<T> success(String message, T data, String traceId) {
+    return ApiResponse.<T>builder()
+        .success(true)
+        .message(message)
+        .data(data)
+        .errors(List.of())
+        .timestamp(LocalDateTime.now())
+        .traceId(traceId)
+        .build();
+  }
 
-    public static <T> ApiResponse<T> failure(String message, List<ApiErrorDetail> errors, String traceId) {
-        return ApiResponse.<T>builder()
-            .success(false)
-            .message(message)
-            .data(null)
-            .errors(errors)
-            .timestamp(LocalDateTime.now())
-            .traceId(traceId)
-            .build();
-    }
+  public static <T> ApiResponse<T> failure(
+      String message, List<ApiErrorDetail> errors, String traceId) {
+    return ApiResponse.<T>builder()
+        .success(false)
+        .message(message)
+        .data(null)
+        .errors(errors)
+        .timestamp(LocalDateTime.now())
+        .traceId(traceId)
+        .build();
+  }
 }

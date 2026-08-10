@@ -15,6 +15,4 @@ public record UserResponse(
     String userTypeCode,
     String userStatusCode,
     Boolean active,
-    Set<String> roles
-) {
-}
+    Set<String> roles) {}

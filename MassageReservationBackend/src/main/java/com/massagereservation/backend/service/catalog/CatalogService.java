@@ -7,11 +7,12 @@ import java.util.List;
 
 public interface CatalogService {
 
-    List<CatalogItemResponse> listCatalog(CatalogType type);
+  List<CatalogItemResponse> listCatalog(CatalogType type);
 
-    CatalogItemResponse create(CatalogType type, CatalogUpsertRequest request, String traceId);
+  CatalogItemResponse create(CatalogType type, CatalogUpsertRequest request, String traceId);
 
-    CatalogItemResponse update(CatalogType type, Long itemId, CatalogUpsertRequest request, String traceId);
+  CatalogItemResponse update(
+      CatalogType type, Long itemId, CatalogUpsertRequest request, String traceId);
 
-    void delete(CatalogType type, Long itemId, String traceId);
+  void delete(CatalogType type, Long itemId, String traceId);
 }

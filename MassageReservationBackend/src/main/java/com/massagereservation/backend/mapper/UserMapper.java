@@ -9,8 +9,8 @@ import org.mapstruct.Mapping;
 @Mapper(componentModel = "spring")
 public interface UserMapper {
 
-    @Mapping(target = "userTypeCode", source = "user.userType.code")
-    @Mapping(target = "userStatusCode", source = "user.userStatus.code")
-    @Mapping(target = "roles", source = "roleCodes")
-    UserResponse toResponse(AppUser user, Set<String> roleCodes);
+  @Mapping(target = "userTypeCode", source = "user.userType.code")
+  @Mapping(target = "userStatusCode", source = "user.userStatus.code")
+  @Mapping(target = "roles", source = "roleCodes")
+  UserResponse toResponse(AppUser user, Set<String> roleCodes);
 }

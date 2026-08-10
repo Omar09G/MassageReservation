@@ -25,42 +25,59 @@ import org.springframework.stereotype.Service;
 @Service
 public class JwtService {
 
-    private final AppProperties appProperties;
-    private final Clock clock;
-    private final JwtEncoder accessEncoder;
-    private final JwtEncoder refreshEncoder;
-    private final JwtDecoder accessDecoder;
-    private final JwtDecoder refreshDecoder;
+  private final AppProperties appProperties;
+  private final Clock clock;
+  private final JwtEncoder accessEncoder;
+  private final JwtEncoder refreshEncoder;
+  private final JwtDecoder accessDecoder;
+  private final JwtDecoder refreshDecoder;
 
-    public JwtService(AppProperties appProperties, Clock clock, JwtKeyProvider jwtKeyProvider) {
-        this.appProperties = appProperties;
-        this.clock = clock;
-        this.accessEncoder = new NimbusJwtEncoder(jwkSource(jwtKeyProvider.accessPublicKey(), jwtKeyProvider.accessPrivateKey()));
-        this.refreshEncoder = new NimbusJwtEncoder(jwkSource(jwtKeyProvider.refreshPublicKey(), jwtKeyProvider.refreshPrivateKey()));
-        this.accessDecoder = NimbusJwtDecoder.withPublicKey(jwtKeyProvider.accessPublicKey()).build();
-        this.refreshDecoder = NimbusJwtDecoder.withPublicKey(jwtKeyProvider.refreshPublicKey()).build();
-    }
+  public JwtService(AppProperties appProperties, Clock clock, JwtKeyProvider jwtKeyProvider) {
+    this.appProperties = appProperties;
+    this.clock = clock;
+    this.accessEncoder =
+        new NimbusJwtEncoder(
+            jwkSource(jwtKeyProvider.accessPublicKey(), jwtKeyProvider.accessPrivateKey()));
+    this.refreshEncoder =
+        new NimbusJwtEncoder(
+            jwkSource(jwtKeyProvider.refreshPublicKey(), jwtKeyProvider.refreshPrivateKey()));
+    this.accessDecoder = NimbusJwtDecoder.withPublicKey(jwtKeyProvider.accessPublicKey()).build();
+    this.refreshDecoder = NimbusJwtDecoder.withPublicKey(jwtKeyProvider.refreshPublicKey()).build();
+  }
 
-    public String generateAccessToken(AuthenticatedUser user) {
-        return encodeToken(user, TokenType.ACCESS, appProperties.getSecurity().getJwt().getAccessTokenExpiration(), accessEncoder);
-    }
+  public String generateAccessToken(AuthenticatedUser user) {
+    return encodeToken(
+        user,
+        TokenType.ACCESS,
+        appProperties.getSecurity().getJwt().getAccessTokenExpiration(),
+        accessEncoder);
+  }
 
-    public String generateRefreshToken(AuthenticatedUser user) {
-        return encodeToken(user, TokenType.REFRESH, appProperties.getSecurity().getJwt().getRefreshTokenExpiration(), refreshEncoder);
-    }
+  public String generateRefreshToken(AuthenticatedUser user) {
+    return encodeToken(
+        user,
+        TokenType.REFRESH,
+        appProperties.getSecurity().getJwt().getRefreshTokenExpiration(),
+        refreshEncoder);
+  }
 
-    public JwtClaims parseAccessToken(String token) {
-        return toClaims(decode(token, accessDecoder), TokenType.ACCESS);
-    }
+  public JwtClaims parseAccessToken(String token) {
+    return toClaims(decode(token, accessDecoder), TokenType.ACCESS);
+  }
 
-    public JwtClaims parseRefreshToken(String token) {
-        return toClaims(decode(token, refreshDecoder), TokenType.REFRESH);
-    }
+  public JwtClaims parseRefreshToken(String token) {
+    return toClaims(decode(token, refreshDecoder), TokenType.REFRESH);
+  }
 
-    private String encodeToken(AuthenticatedUser user, TokenType tokenType, java.time.Duration duration, JwtEncoder encoder) {
-        Instant issuedAt = Instant.now(clock);
-        Instant expiresAt = issuedAt.plus(duration);
-        JwtClaimsSet claimsSet = JwtClaimsSet.builder()
+  private String encodeToken(
+      AuthenticatedUser user,
+      TokenType tokenType,
+      java.time.Duration duration,
+      JwtEncoder encoder) {
+    Instant issuedAt = Instant.now(clock);
+    Instant expiresAt = issuedAt.plus(duration);
+    JwtClaimsSet claimsSet =
+        JwtClaimsSet.builder()
             .issuer(appProperties.getSecurity().getJwt().getIssuer())
             .subject(String.valueOf(user.userId()))
             .issuedAt(issuedAt)
@@ -73,39 +90,40 @@ public class JwtService {
             .claim("sessionId", user.sessionId())
             .claim("tokenType", tokenType.name())
             .build();
-        return encoder.encode(JwtEncoderParameters.from(claimsSet)).getTokenValue();
-    }
+    return encoder.encode(JwtEncoderParameters.from(claimsSet)).getTokenValue();
+  }
 
-    private Jwt decode(String token, JwtDecoder decoder) {
-        try {
-            return decoder.decode(token);
-        } catch (Exception ex) {
-            throw new InvalidTokenException("JWT inválido o expirado");
-        }
+  private Jwt decode(String token, JwtDecoder decoder) {
+    try {
+      return decoder.decode(token);
+    } catch (Exception ex) {
+      throw new InvalidTokenException("JWT inválido o expirado");
     }
+  }
 
-    private JwtClaims toClaims(Jwt jwt, TokenType expectedType) {
-        String tokenTypeValue = jwt.getClaimAsString("tokenType");
-        if (!expectedType.name().equals(tokenTypeValue)) {
-            throw new InvalidTokenException("Tipo de token inválido");
-        }
-        return JwtClaims.builder()
-            .tokenId(jwt.getId())
-            .userId(Long.valueOf(jwt.getSubject()))
-            .email(jwt.getClaimAsString("email"))
-            .userType(jwt.getClaimAsString("userType"))
-            .sessionId(jwt.getClaimAsString("sessionId"))
-            .tokenType(expectedType)
-            .roles(Set.copyOf(jwt.getClaimAsStringList("roles")))
-            .permissions(Set.copyOf(jwt.getClaimAsStringList("permissions")))
-            .issuedAt(jwt.getIssuedAt())
-            .expiresAt(jwt.getExpiresAt())
-            .build();
+  private JwtClaims toClaims(Jwt jwt, TokenType expectedType) {
+    String tokenTypeValue = jwt.getClaimAsString("tokenType");
+    if (!expectedType.name().equals(tokenTypeValue)) {
+      throw new InvalidTokenException("Tipo de token inválido");
     }
+    return JwtClaims.builder()
+        .tokenId(jwt.getId())
+        .userId(Long.valueOf(jwt.getSubject()))
+        .email(jwt.getClaimAsString("email"))
+        .userType(jwt.getClaimAsString("userType"))
+        .sessionId(jwt.getClaimAsString("sessionId"))
+        .tokenType(expectedType)
+        .roles(Set.copyOf(jwt.getClaimAsStringList("roles")))
+        .permissions(Set.copyOf(jwt.getClaimAsStringList("permissions")))
+        .issuedAt(jwt.getIssuedAt())
+        .expiresAt(jwt.getExpiresAt())
+        .build();
+  }
 
-    private ImmutableJWKSet<SecurityContext> jwkSource(java.security.interfaces.RSAPublicKey publicKey,
-        java.security.interfaces.RSAPrivateKey privateKey) {
-        JWK jwk = new RSAKey.Builder(publicKey).privateKey(privateKey).build();
-        return new ImmutableJWKSet<>(new JWKSet(jwk));
-    }
+  private ImmutableJWKSet<SecurityContext> jwkSource(
+      java.security.interfaces.RSAPublicKey publicKey,
+      java.security.interfaces.RSAPrivateKey privateKey) {
+    JWK jwk = new RSAKey.Builder(publicKey).privateKey(privateKey).build();
+    return new ImmutableJWKSet<>(new JWKSet(jwk));
+  }
 }

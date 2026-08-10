@@ -18,34 +18,41 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class TherapistAvailabilityController {
 
-    private final TherapistAvailabilityService therapistAvailabilityService;
+  private final TherapistAvailabilityService therapistAvailabilityService;
 
-    @PostMapping
-    @PreAuthorize("hasAuthority('THERAPIST_AVAILABILITY.MANAGE') or hasAuthority('ADMIN.MANAGE_ALL')")
-    public ApiResponse<TherapistAvailabilityResponse> create(@Valid @RequestBody TherapistAvailabilityRequest request,
-            HttpServletRequest httpRequest) {
-        String traceId = TraceIdUtils.getOrCreate(httpRequest);
-        return ApiResponse.success("Disponibilidad creada",
-                therapistAvailabilityService.create(request, SecurityUtils.currentUser().userId(), traceId), traceId);
-    }
+  @PostMapping
+  @PreAuthorize("hasAuthority('THERAPIST_AVAILABILITY.MANAGE') or hasAuthority('ADMIN.MANAGE_ALL')")
+  public ApiResponse<TherapistAvailabilityResponse> create(
+      @Valid @RequestBody TherapistAvailabilityRequest request, HttpServletRequest httpRequest) {
+    String traceId = TraceIdUtils.getOrCreate(httpRequest);
+    return ApiResponse.success(
+        "Disponibilidad creada",
+        therapistAvailabilityService.create(request, SecurityUtils.currentUser().userId(), traceId),
+        traceId);
+  }
 
-    @GetMapping("/{therapistUserId}")
-    @PreAuthorize("hasAuthority('THERAPIST_AVAILABILITY.MANAGE') or hasAuthority('ADMIN.MANAGE_ALL')")
-    public ApiResponse<List<TherapistAvailabilityResponse>> list(@PathVariable("therapistUserId") Long therapistUserId,
-            HttpServletRequest httpRequest) {
-        String traceId = TraceIdUtils.getOrCreate(httpRequest);
-        return ApiResponse.success("Disponibilidad consultada",
-                therapistAvailabilityService.listByTherapist(therapistUserId), traceId);
-    }
+  @GetMapping("/{therapistUserId}")
+  @PreAuthorize("hasAuthority('THERAPIST_AVAILABILITY.MANAGE') or hasAuthority('ADMIN.MANAGE_ALL')")
+  public ApiResponse<List<TherapistAvailabilityResponse>> list(
+      @PathVariable("therapistUserId") Long therapistUserId, HttpServletRequest httpRequest) {
+    String traceId = TraceIdUtils.getOrCreate(httpRequest);
+    return ApiResponse.success(
+        "Disponibilidad consultada",
+        therapistAvailabilityService.listByTherapist(therapistUserId),
+        traceId);
+  }
 
-    @PutMapping("/{availabilityId}")
-    @PreAuthorize("hasAuthority('THERAPIST_AVAILABILITY.MANAGE') or hasAuthority('ADMIN.MANAGE_ALL')")
-    public ApiResponse<TherapistAvailabilityResponse> update(@PathVariable("availabilityId") Long availabilityId,
-            @Valid @RequestBody TherapistAvailabilityRequest request, HttpServletRequest httpRequest) {
-        String traceId = TraceIdUtils.getOrCreate(httpRequest);
-        return ApiResponse.success("Disponibilidad actualizada",
-                therapistAvailabilityService.update(availabilityId, request, SecurityUtils.currentUser().userId(),
-                        traceId),
-                traceId);
-    }
+  @PutMapping("/{availabilityId}")
+  @PreAuthorize("hasAuthority('THERAPIST_AVAILABILITY.MANAGE') or hasAuthority('ADMIN.MANAGE_ALL')")
+  public ApiResponse<TherapistAvailabilityResponse> update(
+      @PathVariable("availabilityId") Long availabilityId,
+      @Valid @RequestBody TherapistAvailabilityRequest request,
+      HttpServletRequest httpRequest) {
+    String traceId = TraceIdUtils.getOrCreate(httpRequest);
+    return ApiResponse.success(
+        "Disponibilidad actualizada",
+        therapistAvailabilityService.update(
+            availabilityId, request, SecurityUtils.currentUser().userId(), traceId),
+        traceId);
+  }
 }

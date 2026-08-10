@@ -18,6 +18,4 @@ public record ReservationCreateRequest(
     String serviceState,
     String servicePostalCode,
     String serviceReference,
-    String customerNotes
-) {
-}
+    String customerNotes) {}

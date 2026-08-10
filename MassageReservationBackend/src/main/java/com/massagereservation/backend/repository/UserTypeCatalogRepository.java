@@ -6,5 +6,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface UserTypeCatalogRepository extends JpaRepository<UserTypeCatalog, Long> {
 
-    Optional<UserTypeCatalog> findByCode(String code);
+  Optional<UserTypeCatalog> findByCode(String code);
 }

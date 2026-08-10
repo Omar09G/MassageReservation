@@ -10,17 +10,17 @@ import lombok.Setter;
 @Table(name = "system_setting", schema = "massage_reservation")
 public class SystemSetting extends BaseLocalAuditEntity {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "setting_id")
-    private Long settingId;
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  @Column(name = "setting_id")
+  private Long settingId;
 
-    @Column(name = "setting_key", nullable = false, unique = true, length = 100)
-    private String settingKey;
+  @Column(name = "setting_key", nullable = false, unique = true, length = 100)
+  private String settingKey;
 
-    @Column(name = "setting_value", nullable = false, length = 255)
-    private String settingValue;
+  @Column(name = "setting_value", nullable = false, length = 255)
+  private String settingValue;
 
-    @Column(length = 255)
-    private String description;
+  @Column(length = 255)
+  private String description;
 }

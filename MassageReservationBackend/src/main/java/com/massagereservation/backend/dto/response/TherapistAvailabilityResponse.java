@@ -15,6 +15,4 @@ public record TherapistAvailabilityResponse(
     LocalDate validFrom,
     LocalDate validTo,
     String serviceLocationTypeCode,
-    Boolean active
-) {
-}
+    Boolean active) {}

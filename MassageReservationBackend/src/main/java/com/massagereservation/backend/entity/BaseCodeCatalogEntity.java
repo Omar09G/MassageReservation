@@ -10,12 +10,12 @@ import lombok.Setter;
 @MappedSuperclass
 public abstract class BaseCodeCatalogEntity extends BaseLocalAuditEntity {
 
-    @Column(nullable = false, unique = true, length = 40)
-    private String code;
+  @Column(nullable = false, unique = true, length = 40)
+  private String code;
 
-    @Column(nullable = false, length = 120)
-    private String name;
+  @Column(nullable = false, length = 120)
+  private String name;
 
-    @Column(length = 255)
-    private String description;
+  @Column(length = 255)
+  private String description;
 }

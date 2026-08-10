@@ -8,8 +8,8 @@ import org.mapstruct.Mapping;
 @Mapper(componentModel = "spring")
 public interface TherapistAvailabilityMapper {
 
-    @Mapping(target = "dayOfWeekId", source = "dayOfWeek.dayOfWeekId")
-    @Mapping(target = "dayCode", source = "dayOfWeek.code")
-    @Mapping(target = "serviceLocationTypeCode", source = "serviceLocationType.code")
-    TherapistAvailabilityResponse toResponse(TherapistAvailability availability);
+  @Mapping(target = "dayOfWeekId", source = "dayOfWeek.dayOfWeekId")
+  @Mapping(target = "dayCode", source = "dayOfWeek.code")
+  @Mapping(target = "serviceLocationTypeCode", source = "serviceLocationType.code")
+  TherapistAvailabilityResponse toResponse(TherapistAvailability availability);
 }

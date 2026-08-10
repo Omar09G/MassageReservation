@@ -15,26 +15,26 @@ public record AuthenticatedUser(
     Set<String> roles,
     Set<String> permissions,
     Collection<? extends GrantedAuthority> authorities,
-    boolean enabled
-) implements UserDetails {
+    boolean enabled)
+    implements UserDetails {
 
-    @Override
-    public Collection<? extends GrantedAuthority> getAuthorities() {
-        return authorities;
-    }
+  @Override
+  public Collection<? extends GrantedAuthority> getAuthorities() {
+    return authorities;
+  }
 
-    @Override
-    public String getPassword() {
-        return "";
-    }
+  @Override
+  public String getPassword() {
+    return "";
+  }
 
-    @Override
-    public String getUsername() {
-        return email;
-    }
+  @Override
+  public String getUsername() {
+    return email;
+  }
 
-    @Override
-    public boolean isEnabled() {
-        return enabled;
-    }
+  @Override
+  public boolean isEnabled() {
+    return enabled;
+  }
 }

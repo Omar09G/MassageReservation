@@ -11,20 +11,20 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @RequiredArgsConstructor
 public class CorsConfig {
 
-    private final AppProperties appProperties;
+  private final AppProperties appProperties;
 
-    @Bean
-    CorsConfigurationSource corsConfigurationSource() {
-        CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(appProperties.getSecurity().getCors().getAllowedOrigins());
-        configuration.setAllowedMethods(appProperties.getSecurity().getCors().getAllowedMethods());
-        configuration.setAllowedHeaders(appProperties.getSecurity().getCors().getAllowedHeaders());
-        configuration.setExposedHeaders(appProperties.getSecurity().getCors().getExposedHeaders());
-        configuration.setAllowCredentials(appProperties.getSecurity().getCors().isAllowCredentials());
-        configuration.setMaxAge(3600L);
+  @Bean
+  CorsConfigurationSource corsConfigurationSource() {
+    CorsConfiguration configuration = new CorsConfiguration();
+    configuration.setAllowedOrigins(appProperties.getSecurity().getCors().getAllowedOrigins());
+    configuration.setAllowedMethods(appProperties.getSecurity().getCors().getAllowedMethods());
+    configuration.setAllowedHeaders(appProperties.getSecurity().getCors().getAllowedHeaders());
+    configuration.setExposedHeaders(appProperties.getSecurity().getCors().getExposedHeaders());
+    configuration.setAllowCredentials(appProperties.getSecurity().getCors().isAllowCredentials());
+    configuration.setMaxAge(3600L);
 
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/**", configuration);
-        return source;
-    }
+    UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+    source.registerCorsConfiguration("/**", configuration);
+    return source;
+  }
 }

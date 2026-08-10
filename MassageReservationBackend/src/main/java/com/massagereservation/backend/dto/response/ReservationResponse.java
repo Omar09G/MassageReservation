@@ -15,6 +15,4 @@ public record ReservationResponse(
     LocalDateTime scheduledEndAtLocal,
     BigDecimal totalPrice,
     String customerNotes,
-    String therapistNotes
-) {
-}
+    String therapistNotes) {}

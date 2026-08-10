@@ -8,8 +8,8 @@ import org.mapstruct.Mapping;
 @Mapper(componentModel = "spring")
 public interface ReservationMapper {
 
-    @Mapping(target = "customerUserId", source = "customerUser.userId")
-    @Mapping(target = "therapistUserId", source = "therapistUser.userId")
-    @Mapping(target = "reservationStatusCode", source = "reservationStatus.code")
-    ReservationResponse toResponse(Reservation reservation);
+  @Mapping(target = "customerUserId", source = "customerUser.userId")
+  @Mapping(target = "therapistUserId", source = "therapistUser.userId")
+  @Mapping(target = "reservationStatusCode", source = "reservationStatus.code")
+  ReservationResponse toResponse(Reservation reservation);
 }

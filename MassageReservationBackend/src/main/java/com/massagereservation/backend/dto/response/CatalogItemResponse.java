@@ -11,6 +11,4 @@ public record CatalogItemResponse(
     Boolean active,
     Short isoDayNumber,
     String settingKey,
-    String settingValue
-) {
-}
+    String settingValue) {}

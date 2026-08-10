@@ -10,11 +10,11 @@ import lombok.Setter;
 @Table(name = "massage_category_catalog", schema = "massage_reservation")
 public class MassageCategoryCatalog extends BaseCodeCatalogEntity {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "massage_category_id")
-    private Long massageCategoryId;
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  @Column(name = "massage_category_id")
+  private Long massageCategoryId;
 
-    @Column(nullable = false)
-    private Boolean active = true;
+  @Column(nullable = false)
+  private Boolean active = true;
 }

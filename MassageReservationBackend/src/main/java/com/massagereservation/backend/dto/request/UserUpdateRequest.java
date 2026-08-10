@@ -8,6 +8,4 @@ public record UserUpdateRequest(
     @NotBlank String lastName,
     String phoneNumber,
     LocalDate birthDate,
-    Boolean active
-) {
-}
+    Boolean active) {}

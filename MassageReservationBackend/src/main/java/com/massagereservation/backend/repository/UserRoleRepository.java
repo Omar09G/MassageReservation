@@ -9,17 +9,18 @@ import org.springframework.data.repository.query.Param;
 
 public interface UserRoleRepository extends JpaRepository<UserRole, Long> {
 
-    List<UserRole> findByUserUserId( Long userId);
+  List<UserRole> findByUserUserId(Long userId);
 
-    boolean existsByUserUserId(Long userId);
+  boolean existsByUserUserId(Long userId);
 
-    void deleteByUserUserId(Long userId);
+  void deleteByUserUserId(Long userId);
 
-    @Query("""
+  @Query(
+      """
         select distinct rp.permission.code
         from UserRole ur
         join RolePermission rp on rp.role.roleId = ur.role.roleId
         where ur.user.userId = :userId
         """)
-    Set<String> findPermissionsByUserId(@Param("userId") Long userId);
+  Set<String> findPermissionsByUserId(@Param("userId") Long userId);
 }

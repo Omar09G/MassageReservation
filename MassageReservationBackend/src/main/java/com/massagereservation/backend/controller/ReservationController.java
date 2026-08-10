@@ -19,38 +19,53 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class ReservationController {
 
-    private final ReservationService reservationService;
+  private final ReservationService reservationService;
 
-    @PostMapping
-    @PreAuthorize("hasAuthority('RESERVATIONS.CREATE')")
-    public ApiResponse<ReservationResponse> create(@Valid @RequestBody ReservationCreateRequest request, HttpServletRequest httpRequest) {
-        String traceId = TraceIdUtils.getOrCreate(httpRequest);
-        return ApiResponse.success("Reservación creada",
-            reservationService.createReservation(SecurityUtils.currentUser().userId(), request, traceId), traceId);
-    }
+  @PostMapping
+  @PreAuthorize("hasAuthority('RESERVATIONS.CREATE')")
+  public ApiResponse<ReservationResponse> create(
+      @Valid @RequestBody ReservationCreateRequest request, HttpServletRequest httpRequest) {
+    String traceId = TraceIdUtils.getOrCreate(httpRequest);
+    return ApiResponse.success(
+        "Reservación creada",
+        reservationService.createReservation(
+            SecurityUtils.currentUser().userId(), request, traceId),
+        traceId);
+  }
 
-    @GetMapping("/me")
-    @PreAuthorize("hasAuthority('RESERVATIONS.VIEW_OWN')")
-    public ApiResponse<List<ReservationResponse>> myReservations(HttpServletRequest httpRequest) {
-        String traceId = TraceIdUtils.getOrCreate(httpRequest);
-        return ApiResponse.success("Reservaciones consultadas",
-            reservationService.listForCustomer(SecurityUtils.currentUser().userId()), traceId);
-    }
+  @GetMapping("/me")
+  @PreAuthorize("hasAuthority('RESERVATIONS.VIEW_OWN')")
+  public ApiResponse<List<ReservationResponse>> myReservations(HttpServletRequest httpRequest) {
+    String traceId = TraceIdUtils.getOrCreate(httpRequest);
+    return ApiResponse.success(
+        "Reservaciones consultadas",
+        reservationService.listForCustomer(SecurityUtils.currentUser().userId()),
+        traceId);
+  }
 
-    @GetMapping("/assigned")
-    @PreAuthorize("hasAuthority('RESERVATIONS.APPROVE')")
-    public ApiResponse<List<ReservationResponse>> assignedReservations(HttpServletRequest httpRequest) {
-        String traceId = TraceIdUtils.getOrCreate(httpRequest);
-        return ApiResponse.success("Reservaciones asignadas consultadas",
-            reservationService.listForTherapist(SecurityUtils.currentUser().userId()), traceId);
-    }
+  @GetMapping("/assigned")
+  @PreAuthorize("hasAuthority('RESERVATIONS.APPROVE')")
+  public ApiResponse<List<ReservationResponse>> assignedReservations(
+      HttpServletRequest httpRequest) {
+    String traceId = TraceIdUtils.getOrCreate(httpRequest);
+    return ApiResponse.success(
+        "Reservaciones asignadas consultadas",
+        reservationService.listForTherapist(SecurityUtils.currentUser().userId()),
+        traceId);
+  }
 
-    @PutMapping("/{reservationId}/status")
-    @PreAuthorize("hasAuthority('RESERVATIONS.APPROVE') or hasAuthority('RESERVATIONS.CANCEL') or hasAuthority('RESERVATIONS.RESCHEDULE')")
-    public ApiResponse<ReservationResponse> updateStatus(@PathVariable Long reservationId,
-        @Valid @RequestBody ReservationStatusChangeRequest request, HttpServletRequest httpRequest) {
-        String traceId = TraceIdUtils.getOrCreate(httpRequest);
-        return ApiResponse.success("Estatus de reservación actualizado",
-            reservationService.updateStatus(reservationId, SecurityUtils.currentUser().userId(), request, traceId), traceId);
-    }
+  @PutMapping("/{reservationId}/status")
+  @PreAuthorize(
+      "hasAuthority('RESERVATIONS.APPROVE') or hasAuthority('RESERVATIONS.CANCEL') or hasAuthority('RESERVATIONS.RESCHEDULE')")
+  public ApiResponse<ReservationResponse> updateStatus(
+      @PathVariable Long reservationId,
+      @Valid @RequestBody ReservationStatusChangeRequest request,
+      HttpServletRequest httpRequest) {
+    String traceId = TraceIdUtils.getOrCreate(httpRequest);
+    return ApiResponse.success(
+        "Estatus de reservación actualizado",
+        reservationService.updateStatus(
+            reservationId, SecurityUtils.currentUser().userId(), request, traceId),
+        traceId);
+  }
 }

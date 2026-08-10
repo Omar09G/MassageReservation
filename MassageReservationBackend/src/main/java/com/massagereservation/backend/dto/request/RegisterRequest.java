@@ -11,6 +11,4 @@ public record RegisterRequest(
     @NotBlank String firstName,
     @NotBlank String lastName,
     String phoneNumber,
-    LocalDate birthDate
-) {
-}
+    LocalDate birthDate) {}

@@ -6,9 +6,11 @@ import java.util.List;
 
 public interface TherapistAvailabilityService {
 
-    TherapistAvailabilityResponse create(TherapistAvailabilityRequest request, Long actorUserId, String traceId);
+  TherapistAvailabilityResponse create(
+      TherapistAvailabilityRequest request, Long actorUserId, String traceId);
 
-    List<TherapistAvailabilityResponse> listByTherapist(Long therapistUserId);
+  List<TherapistAvailabilityResponse> listByTherapist(Long therapistUserId);
 
-    TherapistAvailabilityResponse update(Long availabilityId, TherapistAvailabilityRequest request, Long actorUserId, String traceId);
+  TherapistAvailabilityResponse update(
+      Long availabilityId, TherapistAvailabilityRequest request, Long actorUserId, String traceId);
 }

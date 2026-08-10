@@ -18,37 +18,48 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class CatalogController {
 
-    private final CatalogService catalogService;
+  private final CatalogService catalogService;
 
-    @GetMapping("/{type}")
-    @PreAuthorize("hasAuthority('CATALOGS.READ') or hasAuthority('ADMIN.MANAGE_ALL')")
-    public ApiResponse<List<CatalogItemResponse>> list(@PathVariable("type") CatalogType type, HttpServletRequest httpRequest) {
+  @GetMapping("/{type}")
+  @PreAuthorize("hasAuthority('CATALOGS.READ') or hasAuthority('ADMIN.MANAGE_ALL')")
+  public ApiResponse<List<CatalogItemResponse>> list(
+      @PathVariable("type") CatalogType type, HttpServletRequest httpRequest) {
 
-        String traceId = TraceIdUtils.getOrCreate(httpRequest);
-        return ApiResponse.success("Catálogo consultado", catalogService.listCatalog(type), traceId);
-    }
+    String traceId = TraceIdUtils.getOrCreate(httpRequest);
+    return ApiResponse.success("Catálogo consultado", catalogService.listCatalog(type), traceId);
+  }
 
-    @PostMapping("/{type}")
-    @PreAuthorize("hasAuthority('ADMIN.MANAGE_ALL')")
-    public ApiResponse<CatalogItemResponse> create(@PathVariable("type") CatalogType type, @Valid @RequestBody CatalogUpsertRequest request,
-        HttpServletRequest httpRequest) {
-        String traceId = TraceIdUtils.getOrCreate(httpRequest);
-        return ApiResponse.success("Catálogo creado", catalogService.create(type, request, traceId), traceId);
-    }
+  @PostMapping("/{type}")
+  @PreAuthorize("hasAuthority('ADMIN.MANAGE_ALL')")
+  public ApiResponse<CatalogItemResponse> create(
+      @PathVariable("type") CatalogType type,
+      @Valid @RequestBody CatalogUpsertRequest request,
+      HttpServletRequest httpRequest) {
+    String traceId = TraceIdUtils.getOrCreate(httpRequest);
+    return ApiResponse.success(
+        "Catálogo creado", catalogService.create(type, request, traceId), traceId);
+  }
 
-    @PutMapping("/{type}/{itemId}")
-    @PreAuthorize("hasAuthority('ADMIN.MANAGE_ALL')")
-    public ApiResponse<CatalogItemResponse> update(@PathVariable("type") CatalogType type, @PathVariable Long itemId,
-        @Valid @RequestBody CatalogUpsertRequest request, HttpServletRequest httpRequest) {
-        String traceId = TraceIdUtils.getOrCreate(httpRequest);
-        return ApiResponse.success("Catálogo actualizado", catalogService.update(type, itemId, request, traceId), traceId);
-    }
+  @PutMapping("/{type}/{itemId}")
+  @PreAuthorize("hasAuthority('ADMIN.MANAGE_ALL')")
+  public ApiResponse<CatalogItemResponse> update(
+      @PathVariable("type") CatalogType type,
+      @PathVariable Long itemId,
+      @Valid @RequestBody CatalogUpsertRequest request,
+      HttpServletRequest httpRequest) {
+    String traceId = TraceIdUtils.getOrCreate(httpRequest);
+    return ApiResponse.success(
+        "Catálogo actualizado", catalogService.update(type, itemId, request, traceId), traceId);
+  }
 
-    @DeleteMapping("/{type}/{itemId}")
-    @PreAuthorize("hasAuthority('ADMIN.MANAGE_ALL')")
-    public ApiResponse<Void> delete(@PathVariable("type") CatalogType type, @PathVariable Long itemId, HttpServletRequest httpRequest) {
-        String traceId = TraceIdUtils.getOrCreate(httpRequest);
-        catalogService.delete(type, itemId, traceId);
-        return ApiResponse.success("Catálogo eliminado", null, traceId);
-    }
+  @DeleteMapping("/{type}/{itemId}")
+  @PreAuthorize("hasAuthority('ADMIN.MANAGE_ALL')")
+  public ApiResponse<Void> delete(
+      @PathVariable("type") CatalogType type,
+      @PathVariable Long itemId,
+      HttpServletRequest httpRequest) {
+    String traceId = TraceIdUtils.getOrCreate(httpRequest);
+    catalogService.delete(type, itemId, traceId);
+    return ApiResponse.success("Catálogo eliminado", null, traceId);
+  }
 }

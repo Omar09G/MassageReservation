@@ -4,7 +4,8 @@ import com.massagereservation.backend.entity.ReservationStatusCatalog;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface ReservationStatusCatalogRepository extends JpaRepository<ReservationStatusCatalog, Long> {
+public interface ReservationStatusCatalogRepository
+    extends JpaRepository<ReservationStatusCatalog, Long> {
 
-    Optional<ReservationStatusCatalog> findByCode(String code);
+  Optional<ReservationStatusCatalog> findByCode(String code);
 }
