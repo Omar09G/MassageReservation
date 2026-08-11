@@ -59,7 +59,7 @@ public class ReservationController {
   @PreAuthorize(
       "hasAuthority('RESERVATIONS.APPROVE') or hasAuthority('RESERVATIONS.CANCEL') or hasAuthority('RESERVATIONS.RESCHEDULE')")
   public ApiResponse<ReservationResponse> updateStatus(
-      @PathVariable Long reservationId,
+      @PathVariable("reservationId") Long reservationId,
       @Valid @RequestBody ReservationStatusChangeRequest request,
       HttpServletRequest httpRequest) {
     String traceId = TraceIdUtils.getOrCreate(httpRequest);

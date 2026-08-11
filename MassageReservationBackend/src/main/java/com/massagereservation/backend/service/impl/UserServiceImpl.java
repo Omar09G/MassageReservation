@@ -160,6 +160,7 @@ public class UserServiceImpl implements UserService {
       therapistProfile.setCanLocalService(true);
       therapistProfile.setHomeServiceExtraPct(15.0);
       therapistProfile.setBaseCurrencyCode("MXN");
+      therapistProfile.setApprovalRequired(true);
 
       try {
         therapistProfileRepository.save(therapistProfile);

@@ -1,0 +1,19 @@
+packages:
+  - "."
+
+strictDepBuilds: false
+
+trustPolicyExclude:
+  - undici-types
+  - semver
+  - chokidar
+  - "@pnpm/lockfile.fs"
+  - "@pnpm/lockfile.merger"
+  - "@pnpm/lockfile.types"
+  - "@pnpm/lockfile.utils"
+  - "@pnpm/resolver-base"
+  - "@pnpm/types"
+
+allowBuilds:
+  esbuild: true
+  "@tailwindcss/oxide": true

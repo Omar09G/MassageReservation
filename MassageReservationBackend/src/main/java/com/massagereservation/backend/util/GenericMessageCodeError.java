@@ -23,6 +23,7 @@ public class GenericMessageCodeError {
 
   // Messages Error AuthServiceImpl
   public static final String INVALID_CREDENTIALS = "Invalid credentials";
+  public static final String INVALID_CREDENTIALS_PASS = "Invalid credentials, pass or email is incorrect";
 
   public static final String UNAUTHORIZED = "Unauthorized";
   public static final String REFRESH_TOKEN_EXPIRES_INVALID = "Refresh token expires invalid";

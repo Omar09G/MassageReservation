@@ -41,6 +41,8 @@ spring:
           max-active: 16
           max-idle: 8
           min-idle: 2
+    mongodb:
+      uri: mongodb://reservation:reservation_secret_2026@localhost:27017/reservation_logs?authSource=admin&replicaSet=rs0
   rabbitmq:
     host: ${RABBITMQ_HOST:localhost}
     port: ${RABBITMQ_PORT:5672}

@@ -85,7 +85,7 @@ public class AuthServiceImpl implements AuthService {
             .orElseThrow(
                 () -> new UnauthorizedException(GenericMessageCodeError.INVALID_CREDENTIALS));
     if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
-      throw new UnauthorizedException(GenericMessageCodeError.INVALID_CREDENTIALS);
+      throw new UnauthorizedException(GenericMessageCodeError.INVALID_CREDENTIALS_PASS);
     }
     user.setLastLoginAtLocal(LocalDateTime.now(ZoneId.of(GenericMessageCode.ZONE_ID_DEFAULT)));
     return createSession(Objects.requireNonNull(user.getUserId()), traceId, "AUTH.LOGIN");
@@ -138,7 +138,7 @@ public class AuthServiceImpl implements AuthService {
             .findById(userId)
             .orElseThrow(() -> new UnauthorizedException(GenericMessageCodeError.USER_NOT_FOUND));
     if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
-      throw new UnauthorizedException(GenericMessageCodeError.INVALID_CREDENTIALS);
+      throw new UnauthorizedException(GenericMessageCodeError.INVALID_CREDENTIALS_PASS);
     }
     user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
     user.setMustChangePassword(false);

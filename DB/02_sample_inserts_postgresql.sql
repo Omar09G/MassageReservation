@@ -24,7 +24,7 @@ SELECT
     sample.phone_number
 FROM (
     VALUES
-        ('ADMINISTRATOR', 'ACTIVE', 'admin@massage.local', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'Ana', 'Admin', '5510000001')
+        ('ADMINISTRATOR', 'ACTIVE', 'admin@massage.local', '$2a$10$4HS7sODq8RqWsbP4Sp.3O.3Lrs0Byu7rzyMtDTWuqKFVe4kqnSO5q', 'Ana', 'Admin', '5510000001')
 ) AS sample(user_type_code, user_status_code, email, password_hash, first_name, last_name, phone_number)
 JOIN user_type_catalog ut ON ut.code = sample.user_type_code
 JOIN user_status_catalog us ON us.code = sample.user_status_code

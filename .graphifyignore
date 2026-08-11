@@ -1,0 +1,24 @@
+# .graphifyignore
+node_modules/
+dist/
+*.generated.py
+*.vscode
+*.claude
+*.opencode
+buld/
+*.idea
+bin/
+collector/
+*.pem
+jwt-private.pem
+jwt-public.pem
+refresh-private.pem
+refresh-public.pem
+.gitattributes
+.gitignore
+.graphifyignore
+gradle-wrapper.jar
+gradle-wrapper.properties
+gradlew.bat
+rabbitmq.conf
+gradle-wrapper.*

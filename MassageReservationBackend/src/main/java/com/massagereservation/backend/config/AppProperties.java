@@ -53,10 +53,10 @@ public class AppProperties {
   @Data
   public static class RateLimit {
     @NotNull private Policy login = new Policy(5, Duration.ofMinutes(15));
-    @NotNull private Policy refresh = new Policy(10, Duration.ofMinutes(15));
-    @NotNull private Policy register = new Policy(3, Duration.ofHours(1));
-    @NotNull private Policy operation = new Policy(15, Duration.ofMinutes(15));
-    @NotNull private Policy catalogList = new Policy(10, Duration.ofMinutes(15));
+    @NotNull private Policy refresh = new Policy(5, Duration.ofMinutes(15));
+    @NotNull private Policy register = new Policy(5, Duration.ofHours(1));
+    @NotNull private Policy operation = new Policy(30, Duration.ofMinutes(3));
+    @NotNull private Policy catalogList = new Policy(30, Duration.ofMinutes(3));
   }
 
   @Data

@@ -2,7 +2,7 @@
 # Uso con Podman:
 #   cd DB
 #   podman compose up -d
-#   podman compose --profile tools up -d   # incluye Redis Commander
+#   podman compose --profile tools up -d   # incluye Redis Commander y Mongo Express
 #
 # En Fedora/rootless Podman, :Z en volumenes aplica contexto SELinux correcto.
 
@@ -25,7 +25,7 @@ services:
       - ./00_create_database_postgresql.sql:/docker-entrypoint-initdb.d/00_create_database_postgresql.sql:ro,Z
       - ./01_schema_postgresql.sql:/docker-entrypoint-initdb.d/01_schema_postgresql.sql:ro,Z
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_BOOTSTRAP_DB:-postgres}"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres} -d $${POSTGRES_BOOTSTRAP_DB:-postgres}"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -37,6 +37,7 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+
   rabbitmq:
     image: docker.io/rabbitmq:3.13-management-alpine
     container_name: reservation-rabbitmq
@@ -71,6 +72,7 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+
   redis:
     image: docker.io/library/redis:7-alpine
     container_name: reservation-redis
@@ -123,11 +125,145 @@ services:
       - redis_commander_data:/data
     profiles:
       - tools
+
+  mongodb-primary:
+    image: mongo:7.0
+    container_name: reservation-mongo-primary
+    # Corregimos el permiso del keyfile en caliente y luego delegamos en el
+    # entrypoint oficial: crea el usuario root (MONGO_INITDB_ROOT_*) y ejecuta
+    # /docker-entrypoint-initdb.d (init-replica.js -> rs.initiate()).
+    entrypoint: [ "sh", "-c" ]
+    command:
+      - |
+        cp /etc/mongo-keyfile-host /tmp/mongo-keyfile
+        chmod 400 /tmp/mongo-keyfile
+        chown 999:999 /tmp/mongo-keyfile
+        exec /usr/local/bin/docker-entrypoint.sh mongod --replSet rs0 --keyFile /tmp/mongo-keyfile --bind_ip_all
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-reservation}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:-reservation_secret_2026}
+      TZ: America/Mexico_City
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_primary_data:/data/db
+      - mongo_primary_config:/data/configdb
+      # Montamos el archivo físico del host en una ruta temporal diferente
+      - ./mongo/mongo-keyfile:/etc/mongo-keyfile-host:ro,Z
+      # OJO: NO montar init-replica.js aqui. El entrypoint oficial arranca un
+      # mongod temporal SIN --replSet para ejecutar initdb y rs.initiate() falla.
+      # El replica set se inicializa desde el servicio "mongodb-init" (abajo).
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet -u reservation -p reservation_secret_2026 --authenticationDatabase admin --eval 'db.runCommand({ping:1}).ok' | grep -q 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - massage-reservation-network
+
+  mongodb-secondary:
+    image: mongo:7.0
+    container_name: reservation-mongo-secondary
+    entrypoint: [ "sh", "-c" ]
+    command:
+      - |
+        cp /etc/mongo-keyfile-host /tmp/mongo-keyfile
+        chmod 400 /tmp/mongo-keyfile
+        chown 999:999 /tmp/mongo-keyfile
+        exec mongod --replSet rs0 --keyFile /tmp/mongo-keyfile --bind_ip_all
+    environment:
+      TZ: America/Mexico_City
+    volumes:
+      - mongo_secondary_data:/data/db
+      - ./mongo/mongo-keyfile:/etc/mongo-keyfile-host:ro,Z
+    depends_on:
+      mongodb-primary:
+        condition: service_healthy
+    networks:
+      - massage-reservation-network
+
+  mongodb-arbiter:
+    image: mongo:7.0
+    container_name: reservation-mongo-arbiter
+    entrypoint: [ "sh", "-c" ]
+    command:
+      - |
+        cp /etc/mongo-keyfile-host /tmp/mongo-keyfile
+        chmod 400 /tmp/mongo-keyfile
+        chown 999:999 /tmp/mongo-keyfile
+        exec mongod --replSet rs0 --keyFile /tmp/mongo-keyfile --bind_ip_all
+    environment:
+      TZ: America/Mexico_City
+    volumes:
+      - ./mongo/mongo-keyfile:/etc/mongo-keyfile-host:ro,Z
+    depends_on:
+      mongodb-primary:
+        condition: service_healthy
+    networks:
+      - massage-reservation-network
+
+  mongodb-init:
+    image: mongo:7.0
+    container_name: reservation-mongo-init
+    restart: "no"
+    entrypoint: [ "/bin/bash", "/init-replica.sh" ]
+    volumes:
+      - ./mongo/init-replica.sh:/init-replica.sh:ro,Z
+    depends_on:
+      mongodb-primary:
+        condition: service_healthy
+    networks:
+      - massage-reservation-network
+
+  mongo-express:
+    image: mongo-express:1.0.2
+    container_name: reservation-mongo-express
+    profiles:
+      - tools
+    environment:
+      ME_CONFIG_MONGODB_ADMINUSERNAME: ${MONGO_USER:-reservation}
+      ME_CONFIG_MONGODB_ADMINPASSWORD: ${MONGO_PASSWORD:-reservation_secret_2026}
+      # CAMBIO 1: Añadimos directConnection=true y apuntamos al authSource correcto
+      ME_CONFIG_MONGODB_URL: mongodb://${MONGO_USER:-reservation}:${MONGO_PASSWORD:-reservation_secret_2026}@mongodb-primary:27017/?authSource=admin&directConnection=true
+      ME_CONFIG_BASICAUTH: "false"
+      TZ: America/Mexico_City
+    ports:
+      - "8082:8081"
+    # CAMBIO 2: Asegurar que espere el Healthcheck saludable (reinicio completado)
+    depends_on:
+      mongodb-primary:
+        condition: service_healthy
+    networks:
+      - massage-reservation-network
+
+  mongo-backup:
+    image: mongo:7.0
+    container_name: reservation-mongo-backup
+    environment:
+      TZ: America/Mexico_City
+    volumes:
+      - mongo_backups:/backups
+      - ./mongo/mongo-keyfile:/etc/mongo-keyfile:ro,Z
+      - ./mongo/backup.sh:/backup.sh:ro,Z
+    entrypoint: [ "/bin/bash", "/backup.sh" ]
+    depends_on:
+      mongodb-primary:
+        condition: service_healthy
+    networks:
+      - massage-reservation-network
+
 volumes:
   postgres_data:
   rabbitmq_data:
   redis_data:
   redis_commander_data:
+  mongo_primary_data:
+  mongo_secondary_data:
+  mongo_primary_config:
+  mongo_backups:
+  mongo_keyfile_shared:
+  mongo_keyfile_volume:
 
 networks:
   massage-reservation-network:
