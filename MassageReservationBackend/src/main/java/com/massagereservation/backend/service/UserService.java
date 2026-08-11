@@ -1,8 +1,6 @@
 package com.massagereservation.backend.service;
 
-import com.massagereservation.backend.dto.request.UserCreateRequest;
-import com.massagereservation.backend.dto.request.UserRoleAssignRequest;
-import com.massagereservation.backend.dto.request.UserUpdateRequest;
+import com.massagereservation.backend.dto.request.*;
 import com.massagereservation.backend.dto.response.UserResponse;
 import java.util.List;
 
@@ -23,4 +21,18 @@ public interface UserService {
 
   UserResponse assignRoles(
       Long userId, UserRoleAssignRequest request, Long actorUserId, String traceId);
+
+  UserResponse updateProfile(
+      Long userId,
+      TherapistProfileRequest request,
+      Long actorUserId,
+      boolean adminUpdate,
+      String traceId);
+
+  UserResponse updateProfile(
+      Long userId,
+      CustomerProfileRequest request,
+      Long actorUserId,
+      boolean adminUpdate,
+      String traceId);
 }

@@ -39,6 +39,20 @@ public class RateLimitServiceImpl implements RateLimitService {
         appProperties.getSecurity().getRateLimit().getRefresh());
   }
 
+  @Override
+  public void checkOperationLimit(String operationKey, String remoteIp) {
+    validate(
+        GenericCodeRedis.RATE_LIMIT_OPERATION + operationKey + ":" + remoteIp,
+        appProperties.getSecurity().getRateLimit().getOperation());
+  }
+
+  @Override
+  public void checkCatalogListLimit(String operationKey, String remoteIp) {
+    validate(
+        GenericCodeRedis.RATE_LIMIT_CATALOG_LIST + operationKey + ":" + remoteIp,
+        appProperties.getSecurity().getRateLimit().getCatalogList());
+  }
+
   private void validate(String key, AppProperties.Policy policy) {
     long current = tokenSessionService.readRateLimit(key);
     if (current >= policy.getMaxAttempts()) {

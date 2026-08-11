@@ -1,6 +1,7 @@
 package com.massagereservation.backend.dto.response;
 
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.Set;
 import lombok.Builder;
 
@@ -15,4 +16,5 @@ public record UserResponse(
     String userTypeCode,
     String userStatusCode,
     Boolean active,
-    Set<String> roles) {}
+    Set<String> roles,
+    HashMap<String, String> details) {}

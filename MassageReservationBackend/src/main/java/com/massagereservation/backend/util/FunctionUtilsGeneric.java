@@ -3,7 +3,7 @@ package com.massagereservation.backend.util;
 import com.massagereservation.backend.enums.CatalogType;
 import jakarta.servlet.http.HttpServletRequest;
 
-public class FunctionUtilsMessageRervation {
+public class FunctionUtilsGeneric {
 
   public static boolean existsCatalogType(String type) {
     for (CatalogType ct : CatalogType.values()) {

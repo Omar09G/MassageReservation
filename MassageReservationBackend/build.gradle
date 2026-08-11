@@ -74,3 +74,14 @@ spotless {
 tasks.named('compileJava') {
     dependsOn 'spotlessApply'
 }
+
+javadoc {
+    options {
+        encoding = 'UTF-8'
+        charSet = 'UTF-8'
+        links("https://docs.oracle.com/en/java/javase/17/docs/api/")
+        addStringOption('Xdoclint:none', '-quiet')
+        addStringOption('encoding', 'UTF-8')
+        memberLevel = JavadocMemberLevel.PRIVATE
+    }
+}

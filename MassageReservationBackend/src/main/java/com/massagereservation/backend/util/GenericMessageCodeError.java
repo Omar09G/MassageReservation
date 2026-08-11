@@ -98,4 +98,17 @@ public class GenericMessageCodeError {
       "The user in the JWT has no roles assigned";
   public static final String JWT_ROLES_PERMISSIONS_MISMATCH =
       "The JWT does not match the current roles/permissions in the database";
+  public static final String USER_PROFILE_CREATION_FAILED = "USER_PROFILE_CREATION_FAILED";
+  public static final String USER_PROFILE_CREATION_FAILED_MESSAGE = "Failed to create user profile";
+  public static final String NOTIFICATION_CHANNEL_NOT_FOUND = "Notification channel not found";
+
+  public static final String USER_PROFILE_UPDATE_FAILED = "USER_PROFILE_UPDATE_FAILED";
+  public static final String USER_PROFILE_UPDATE_FAILED_MESSAGE = "Failed to update user profile";
+  public static final String THERAPIST_PROFILE_NOT_FOUND = "Therapist profile not found";
+  public static final String THERAPIST_PROFILE_UPDATE_FAILED_MESSAGE =
+      "Failed to update therapist profile";
+
+  public static final String CUSTOMER_PROFILE_NOT_FOUND = "Customer profile not found";
+  public static final String CUSTOMER_PROFILE_UPDATE_FAILED_MESSAGE =
+      "Failed to update customer profile";
 }

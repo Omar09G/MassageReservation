@@ -7,8 +7,11 @@ import com.massagereservation.backend.enums.CatalogType;
 import com.massagereservation.backend.exception.BusinessException;
 import com.massagereservation.backend.exception.ResourceNotFoundException;
 import com.massagereservation.backend.repository.*;
+import com.massagereservation.backend.service.RateLimitService;
 import com.massagereservation.backend.service.catalog.CatalogService;
+import com.massagereservation.backend.util.FunctionUtilsGeneric;
 import com.massagereservation.backend.util.GenericMessageCodeError;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
@@ -30,10 +33,15 @@ public class CatalogServiceImpl implements CatalogService {
   private final NotificationStatusCatalogRepository notificationStatusCatalogRepository;
   private final MassageCategoryCatalogRepository massageCategoryCatalogRepository;
   private final SystemSettingRepository systemSettingRepository;
+  private final RateLimitService rateLimitService;
 
   @Override
   @Transactional(readOnly = true)
-  public List<CatalogItemResponse> listCatalog(CatalogType type) {
+  public List<CatalogItemResponse> listCatalog(CatalogType type, HttpServletRequest httpRequest) {
+
+    rateLimitService.checkCatalogListLimit(
+        ("CATALOG_" + type.name()).toLowerCase(), FunctionUtilsGeneric.getClientIp(httpRequest));
+
     return switch (type) {
       case USER_TYPE ->
           userTypeCatalogRepository.findAll().stream().map(this::mapUserType).toList();

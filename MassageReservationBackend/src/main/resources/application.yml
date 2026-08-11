@@ -82,14 +82,17 @@ app:
       reuse-active-session: false
     rate-limit:
       login:
-        max-attempts: 500
+        max-attempts: 5
         window: 1m
       refresh:
-        max-attempts: 1000
+        max-attempts: 5
         window: 1m
       register:
-        max-attempts: 1000
+        max-attempts: 5
         window: 1h
+      operation:
+        max-attempts: 25
+        window: 1m
   cache:
     catalogs-ttl: 1h
 

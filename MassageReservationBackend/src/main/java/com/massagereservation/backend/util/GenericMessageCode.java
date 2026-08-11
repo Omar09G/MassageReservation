@@ -14,6 +14,8 @@ public class GenericMessageCode {
   public static final String ROLE_ADMIN_CODE = "ROLE_ADMIN";
   public static final String ROLE_USER_CODE = "ROLE_USER";
   public static final String USER_TYPE_ADMINISTRATOR = "ADMINISTRATOR";
+  public static final String USER_TYPE_CUSTOMER = "CUSTOMER";
+  public static final String USER_TYPE_THERAPIST = "THERAPIST";
 
   public static final String ZONE_ID_DEFAULT = "America/Mexico_City";
 
@@ -62,4 +64,6 @@ public class GenericMessageCode {
   public static final String LOGOUT = "logout";
 
   public static final String RESERVATION_CREATE = "reservation create";
+
+  public static final String WHATSAPP_NOTIFICATION_CHANNEL_CODE = "WHATSAPP";
 }

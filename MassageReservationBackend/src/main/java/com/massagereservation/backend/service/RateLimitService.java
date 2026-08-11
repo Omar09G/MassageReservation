@@ -7,4 +7,8 @@ public interface RateLimitService {
   void checkRegisterLimit(String remoteIp);
 
   void checkRefreshLimit(Long userId, String remoteIp);
+
+  void checkOperationLimit(String operationKey, String remoteIp);
+
+  void checkCatalogListLimit(String operationKey, String remoteIp);
 }

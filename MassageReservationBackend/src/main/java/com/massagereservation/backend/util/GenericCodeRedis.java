@@ -16,6 +16,9 @@ public class GenericCodeRedis {
   public static final String AUTH_REFRESH = "auth:refresh:";
   public static final String AUTH_USER_SESSION = "auth:user-session:";
 
+  public static final String RATE_LIMIT_OPERATION = "rate:operation:";
+  public static final String RATE_LIMIT_CATALOG_LIST = "rate:catalog-list:";
+
   // Messages for Redis
   public static final String RATE_LIMIT_EXCEEDED = "Rate limit exceeded for this operation";
 }

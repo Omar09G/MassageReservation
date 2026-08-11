@@ -28,7 +28,9 @@ public class CatalogController {
 
     String traceId = TraceIdUtils.getOrCreate(httpRequest);
     return ApiResponse.success(
-        GenericMessageCode.CATALOG_CONSULTED, catalogService.listCatalog(type), traceId);
+        GenericMessageCode.CATALOG_CONSULTED,
+        catalogService.listCatalog(type, httpRequest),
+        traceId);
   }
 
   @PostMapping("/{type}")

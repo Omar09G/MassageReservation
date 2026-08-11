@@ -1,9 +1,7 @@
 package com.massagereservation.backend.controller;
 
 import com.massagereservation.backend.dto.common.ApiResponse;
-import com.massagereservation.backend.dto.request.UserCreateRequest;
-import com.massagereservation.backend.dto.request.UserRoleAssignRequest;
-import com.massagereservation.backend.dto.request.UserUpdateRequest;
+import com.massagereservation.backend.dto.request.*;
 import com.massagereservation.backend.dto.response.UserResponse;
 import com.massagereservation.backend.service.UserService;
 import com.massagereservation.backend.util.GenericMessageCode;
@@ -76,6 +74,37 @@ public class UserController {
     return ApiResponse.success(
         GenericMessageCode.USER_ROLES_UPDATED,
         userService.assignRoles(userId, request, SecurityUtils.currentUser().userId(), traceId),
+        traceId);
+  }
+
+  // Update if UserProfile = Therapist, then update the TherapistProfile as well
+  @PreAuthorize("hasAuthority('ADMIN.MANAGE_ALL') or #userId == authentication.principal.userId")
+  @PutMapping("/{userId}/profile/therapist")
+  public ApiResponse<UserResponse> updateProfile(
+      @PathVariable("userId") Long userId,
+      @Valid @RequestBody TherapistProfileRequest request,
+      HttpServletRequest httpRequest) {
+    String traceId = TraceIdUtils.getOrCreate(httpRequest);
+    boolean admin = SecurityUtils.currentUser().permissions().contains("ADMIN.MANAGE_ALL");
+    return ApiResponse.success(
+        GenericMessageCode.USER_UPDATED,
+        userService.updateProfile(
+            userId, request, SecurityUtils.currentUser().userId(), admin, traceId),
+        traceId);
+  }
+
+  @PreAuthorize("hasAuthority('ADMIN.MANAGE_ALL') or #userId == authentication.principal.userId")
+  @PutMapping("/{userId}/profile/customer")
+  public ApiResponse<UserResponse> updateProfile(
+      @PathVariable("userId") Long userId,
+      @Valid @RequestBody CustomerProfileRequest request,
+      HttpServletRequest httpRequest) {
+    String traceId = TraceIdUtils.getOrCreate(httpRequest);
+    boolean admin = SecurityUtils.currentUser().permissions().contains("ADMIN.MANAGE_ALL");
+    return ApiResponse.success(
+        GenericMessageCode.USER_UPDATED,
+        userService.updateProfile(
+            userId, request, SecurityUtils.currentUser().userId(), admin, traceId),
         traceId);
   }
 }
