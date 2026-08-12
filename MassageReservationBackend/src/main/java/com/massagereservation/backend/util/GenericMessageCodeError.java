@@ -23,7 +23,8 @@ public class GenericMessageCodeError {
 
   // Messages Error AuthServiceImpl
   public static final String INVALID_CREDENTIALS = "Invalid credentials";
-  public static final String INVALID_CREDENTIALS_PASS = "Invalid credentials, pass or email is incorrect";
+  public static final String INVALID_CREDENTIALS_PASS =
+      "Invalid credentials, pass or email is incorrect";
 
   public static final String UNAUTHORIZED = "Unauthorized";
   public static final String REFRESH_TOKEN_EXPIRES_INVALID = "Refresh token expires invalid";
@@ -112,4 +113,8 @@ public class GenericMessageCodeError {
   public static final String CUSTOMER_PROFILE_NOT_FOUND = "Customer profile not found";
   public static final String CUSTOMER_PROFILE_UPDATE_FAILED_MESSAGE =
       "Failed to update customer profile";
+
+  // Messages Error NotificationServiceImpl
+  public static final String NOTIFICATION_NOT_FOUND = "Notification not found";
+  public static final String NOTIFICATION_FORBIDDEN = "Notification does not belong to the user";
 }

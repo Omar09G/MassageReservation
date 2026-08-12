@@ -66,4 +66,14 @@ public class GenericMessageCode {
   public static final String RESERVATION_CREATE = "reservation create";
 
   public static final String WHATSAPP_NOTIFICATION_CHANNEL_CODE = "WHATSAPP";
+
+  // Messages for NotificationService
+  public static final String NOTIFICATIONS_CONSULTED = "Notifications consulted";
+  public static final String NOTIFICATION_MARKED_READ = "Notification marked as read";
+
+  // Notification types
+  public static final String NOTIFICATION_TYPE_RESERVATION_CREATED = "RESERVATION.CREATED";
+  public static final String NOTIFICATION_TYPE_RESERVATION_STATUS = "RESERVATION.STATUS_UPDATED";
+
+  public static final String AUDIT_LOG_TABLA_NOTIFICATION = "notification";
 }

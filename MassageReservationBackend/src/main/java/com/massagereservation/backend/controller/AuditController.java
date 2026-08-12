@@ -1,7 +1,13 @@
 package com.massagereservation.backend.controller;
 
+import com.massagereservation.backend.dto.common.ApiResponse;
+import com.massagereservation.backend.dto.response.AuditEventResponse;
+import com.massagereservation.backend.entity.AuditEvent;
+import com.massagereservation.backend.repository.AuditEventRepository;
+import com.massagereservation.backend.util.TraceIdUtils;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
-
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -9,15 +15,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.massagereservation.backend.dto.common.ApiResponse;
-import com.massagereservation.backend.dto.response.AuditEventResponse;
-import com.massagereservation.backend.entity.AuditEvent;
-import com.massagereservation.backend.repository.AuditEventRepository;
-import com.massagereservation.backend.util.TraceIdUtils;
-
-import jakarta.servlet.http.HttpServletRequest;
-import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/v1/audit")

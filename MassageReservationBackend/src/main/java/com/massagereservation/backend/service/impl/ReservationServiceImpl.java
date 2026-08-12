@@ -1,5 +1,6 @@
 package com.massagereservation.backend.service.impl;
 
+import com.massagereservation.backend.dto.notification.NotificationCommand;
 import com.massagereservation.backend.dto.request.ReservationCreateRequest;
 import com.massagereservation.backend.dto.request.ReservationStatusChangeRequest;
 import com.massagereservation.backend.dto.response.ReservationResponse;
@@ -15,9 +16,11 @@ import com.massagereservation.backend.repository.MassageTypeRepository;
 import com.massagereservation.backend.repository.ReservationRepository;
 import com.massagereservation.backend.repository.ReservationStatusCatalogRepository;
 import com.massagereservation.backend.repository.ServiceLocationTypeCatalogRepository;
+import com.massagereservation.backend.service.NotificationService;
 import com.massagereservation.backend.service.reservation.ReservationService;
 import com.massagereservation.backend.util.GenericMessageCode;
 import com.massagereservation.backend.util.GenericMessageCodeError;
+import com.massagereservation.backend.util.GenericMessageMQ;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -41,6 +44,7 @@ public class ReservationServiceImpl implements ReservationService {
   private final ReservationStatusCatalogRepository reservationStatusCatalogRepository;
   private final ReservationMapper reservationMapper;
   private final AuditService auditService;
+  private final NotificationService notificationService;
 
   @Override
   @Transactional
@@ -139,6 +143,7 @@ public class ReservationServiceImpl implements ReservationService {
         GenericMessageCode.RESERVATION_CREATE,
         null,
         saved.getFolio());
+    notifyReservationCreated(saved, customerUserId, therapist.getUserId(), traceId);
     return reservationMapper.toResponse(saved);
   }
 
@@ -204,6 +209,7 @@ public class ReservationServiceImpl implements ReservationService {
         GenericMessageCodeError.RESERVATION_STATUS_CHANGE,
         null,
         status.getCode());
+    notifyStatusChanged(reservation, actorUserId, status.getCode(), traceId);
     return reservationMapper.toResponse(reservationRepository.save(reservation));
   }
 
@@ -211,5 +217,55 @@ public class ReservationServiceImpl implements ReservationService {
     return "RES-"
         + LocalDateTime.now(ZoneId.of(GenericMessageCode.ZONE_ID_DEFAULT))
             .format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
+  }
+
+  private void notifyReservationCreated(
+      Reservation reservation, Long customerUserId, Long therapistUserId, String traceId) {
+    String payloadJson = "{\"folio\":\"" + reservation.getFolio() + "\"}";
+    notificationService.create(
+        new NotificationCommand(
+            customerUserId,
+            customerUserId,
+            customerUserId,
+            therapistUserId,
+            reservation.getReservationId(),
+            GenericMessageMQ.NOTIFICATION_CHANNEL_IN_APP,
+            GenericMessageCode.NOTIFICATION_TYPE_RESERVATION_CREATED,
+            "Reservation created",
+            "Your massage reservation " + reservation.getFolio() + " has been created.",
+            payloadJson),
+        traceId);
+    notificationService.create(
+        new NotificationCommand(
+            customerUserId,
+            therapistUserId,
+            customerUserId,
+            therapistUserId,
+            reservation.getReservationId(),
+            GenericMessageMQ.NOTIFICATION_CHANNEL_EMAIL,
+            GenericMessageCode.NOTIFICATION_TYPE_RESERVATION_CREATED,
+            "New reservation assigned",
+            "A new massage reservation " + reservation.getFolio() + " has been assigned to you.",
+            payloadJson),
+        traceId);
+  }
+
+  private void notifyStatusChanged(
+      Reservation reservation, Long actorUserId, String statusCode, String traceId) {
+    String payloadJson =
+        "{\"folio\":\"" + reservation.getFolio() + "\",\"status\":\"" + statusCode + "\"}";
+    notificationService.create(
+        new NotificationCommand(
+            actorUserId,
+            reservation.getCustomerUser().getUserId(),
+            reservation.getCustomerUser().getUserId(),
+            reservation.getTherapistUser().getUserId(),
+            reservation.getReservationId(),
+            GenericMessageMQ.NOTIFICATION_CHANNEL_EMAIL,
+            GenericMessageCode.NOTIFICATION_TYPE_RESERVATION_STATUS,
+            "Reservation status updated",
+            "Your reservation " + reservation.getFolio() + " is now " + statusCode + ".",
+            payloadJson),
+        traceId);
   }
 }

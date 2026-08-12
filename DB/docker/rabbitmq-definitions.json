@@ -46,7 +46,40 @@
       "arguments": {}
     }
   ],
-  "bindings": [],
+  "bindings": [
+    {
+      "source": "massage.notifications.exchange",
+      "vhost": "/",
+      "destination": "massage.notifications.email",
+      "destination_type": "queue",
+      "routing_key": "massage.notifications.email",
+      "arguments": {}
+    },
+    {
+      "source": "massage.notifications.exchange",
+      "vhost": "/",
+      "destination": "massage.notifications.sms",
+      "destination_type": "queue",
+      "routing_key": "massage.notifications.sms",
+      "arguments": {}
+    },
+    {
+      "source": "massage.notifications.exchange",
+      "vhost": "/",
+      "destination": "massage.notifications.whatsapp",
+      "destination_type": "queue",
+      "routing_key": "massage.notifications.whatsapp",
+      "arguments": {}
+    },
+    {
+      "source": "massage.notifications.exchange",
+      "vhost": "/",
+      "destination": "massage.notifications.inapp",
+      "destination_type": "queue",
+      "routing_key": "massage.notifications.inapp",
+      "arguments": {}
+    }
+  ],
   "policies": [
     {
       "vhost": "/",

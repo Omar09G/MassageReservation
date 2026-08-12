@@ -107,7 +107,6 @@ public class ReferenceController {
                     details.put("baseCurrencyCode", profile.getBaseCurrencyCode());
                     details.put(
                         "biography", profile.getBiography() != null ? profile.getBiography() : "");
-                    
                   }
                   return TherapistRefResponse.builder()
                       .userId(user.getUserId())

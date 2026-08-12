@@ -48,6 +48,18 @@ spring:
     port: ${RABBITMQ_PORT:5672}
     username: ${RABBITMQ_USERNAME:reservation}
     password: ${RABBITMQ_PASSWORD:reservation}
+    listener:
+      simple:
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 2s
+          multiplier: 2.0
+        default-requeue-rejected: false
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
 
 server:
   port: ${SERVER_PORT:8080}
@@ -97,6 +109,8 @@ app:
         window: 1m
   cache:
     catalogs-ttl: 1h
+  notification:
+    relay-delay-ms: 30000
 
 logging:
   level:
