@@ -8,9 +8,13 @@ import com.massagereservation.backend.util.GenericMessageCode;
 import com.massagereservation.backend.util.SecurityUtils;
 import com.massagereservation.backend.util.TraceIdUtils;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -35,12 +39,19 @@ public class TherapistAvailabilityController {
   @GetMapping("/{therapistUserId}")
   @PreAuthorize("hasAuthority('THERAPIST_AVAILABILITY.MANAGE') or hasAuthority('ADMIN.MANAGE_ALL')")
   public ApiResponse<List<TherapistAvailabilityResponse>> list(
-      @PathVariable("therapistUserId") Long therapistUserId, HttpServletRequest httpRequest) {
+      @PathVariable("therapistUserId") Long therapistUserId,
+      @PageableDefault(size = 50) Pageable pageable,
+      HttpServletRequest httpRequest,
+      HttpServletResponse httpResponse) {
     String traceId = TraceIdUtils.getOrCreate(httpRequest);
+    Page<TherapistAvailabilityResponse> page =
+        therapistAvailabilityService.listByTherapist(therapistUserId, pageable);
+    httpResponse.setHeader("X-Page-Number", String.valueOf(page.getNumber()));
+    httpResponse.setHeader("X-Page-Size", String.valueOf(page.getSize()));
+    httpResponse.setHeader("X-Total-Elements", String.valueOf(page.getTotalElements()));
+    httpResponse.setHeader("X-Total-Pages", String.valueOf(page.getTotalPages()));
     return ApiResponse.success(
-        GenericMessageCode.AVAILABILITIES_CONSULTED,
-        therapistAvailabilityService.listByTherapist(therapistUserId),
-        traceId);
+        GenericMessageCode.AVAILABILITIES_CONSULTED, page.getContent(), traceId);
   }
 
   @PutMapping("/{availabilityId}")

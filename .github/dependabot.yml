@@ -1,0 +1,44 @@
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /MassageReservationBackend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+    open-pull-requests-limit: 10
+    groups:
+      spring-boot:
+        patterns:
+          - "org.springframework.boot:*"
+          - "org.springframework.security:*"
+      testcontainers:
+        patterns:
+          - "org.testcontainers:*"
+
+  - package-ecosystem: npm
+    directory: /MassageReservationFrontend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+    open-pull-requests-limit: 10
+    groups:
+      react:
+        patterns:
+          - "react"
+          - "react-dom"
+          - "@types/react"
+          - "@types/react-dom"
+      testing:
+        patterns:
+          - "vitest"
+          - "@vitest/*"
+          - "@testing-library/*"
+          - "jsdom"
+          - "msw"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

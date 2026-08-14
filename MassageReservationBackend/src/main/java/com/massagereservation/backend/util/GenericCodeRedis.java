@@ -14,6 +14,7 @@ public class GenericCodeRedis {
   // Access token and refresh token keys
   public static final String AUTH_ACCESS = "auth:access:";
   public static final String AUTH_REFRESH = "auth:refresh:";
+  public static final String AUTH_REFRESH_USED = "auth:refresh-used:";
   public static final String AUTH_USER_SESSION = "auth:user-session:";
 
   public static final String RATE_LIMIT_OPERATION = "rate:operation:";

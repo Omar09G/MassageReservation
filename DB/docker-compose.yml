@@ -2,7 +2,7 @@
 # Uso con Podman:
 #   cd DB
 #   podman compose up -d
-#   podman compose --profile tools up -d   # incluye Redis Commander y Mongo Express
+#   podman compose --profile tools up -d   # incluye Redis Commander, Mongo Express y observabilidad (Prometheus/Loki/Tempo/Grafana)
 #
 # En Fedora/rootless Podman, :Z en volumenes aplica contexto SELinux correcto.
 
@@ -265,6 +265,157 @@ services:
     networks:
       - massage-reservation-network
 
+  # ============ Observabilidad OSS (perfil tools) ============
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: reservation-prometheus
+    restart: unless-stopped
+    profiles:
+      - tools
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro,Z
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - massage-reservation-network
+    logging:
+      driver: k8s-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.15.0
+    container_name: reservation-postgres-exporter
+    restart: unless-stopped
+    profiles:
+      - tools
+    environment:
+      DATA_SOURCE_NAME: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/postgres?sslmode=disable"
+      TZ: America/Mexico_City
+    ports:
+      - "${POSTGRES_EXPORTER_PORT:-9187}:9187"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - massage-reservation-network
+    logging:
+      driver: k8s-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  loki:
+    image: grafana/loki:3.2.2
+    container_name: reservation-loki
+    restart: unless-stopped
+    profiles:
+      - tools
+    command: -config.file=/etc/loki/local-config.yaml
+    ports:
+      - "${LOKI_PORT:-3100}:3100"
+    volumes:
+      - loki_data:/loki
+    networks:
+      - massage-reservation-network
+    logging:
+      driver: k8s-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  promtail:
+    image: grafana/promtail:3.2.2
+    container_name: reservation-promtail
+    user: "0:0"
+    security_opt:
+      - label=disable
+    restart: unless-stopped
+    profiles:
+      - tools
+    command: -config.file=/etc/promtail/config.yml
+    volumes:
+      - ${HOME}/.local/share/containers/storage/overlay-containers:${HOME}/.local/share/containers/storage/overlay-containers:ro,Z
+      - ${XDG_RUNTIME_DIR:-/run/user/1000}/podman/podman.sock:/run/podman/podman.sock:ro,Z
+      - ./observability/promtail.yml:/etc/promtail/config.yml:ro,Z
+    depends_on:
+      loki:
+        condition: service_started
+    networks:
+      - massage-reservation-network
+    logging:
+      driver: k8s-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  tempo:
+    image: grafana/tempo:2.6.1
+    container_name: reservation-tempo
+    restart: unless-stopped
+    profiles:
+      - tools
+    command: -config.file=/etc/tempo/config.yml
+    ports:
+      - "${TEMPO_PORT:-3200}:3200"
+      - "${OTEL_COLLECTOR_PORT:-4317}:4317"
+      - "${OTEL_HTTP_PORT:-4318}:4318"
+    volumes:
+      - tempo_data:/var/tempo
+      - ./observability/tempo.yml:/etc/tempo/config.yml:ro,Z
+    networks:
+      - massage-reservation-network
+    logging:
+      driver: k8s-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  grafana:
+    image: grafana/grafana:11.2.2
+    container_name: reservation-grafana
+    restart: unless-stopped
+    profiles:
+      - tools
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      TZ: America/Mexico_City
+    ports:
+      - "${GRAFANA_PORT:-3001}:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./observability/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro,Z
+      - ./observability/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro,Z
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro,Z
+    depends_on:
+      prometheus:
+        condition: service_started
+      loki:
+        condition: service_started
+      tempo:
+        condition: service_started
+    networks:
+      - massage-reservation-network
+    logging:
+      driver: k8s-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
 volumes:
   postgres_data:
   rabbitmq_data:
@@ -276,6 +427,9 @@ volumes:
   mongo_backups:
   mongo_keyfile_shared:
   mongo_keyfile_volume:
+  loki_data:
+  tempo_data:
+  grafana_data:
 
 networks:
   massage-reservation-network:

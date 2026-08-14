@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
 import { Plus, Search, ShieldCheck, UserCog, Users } from 'lucide-react'
 import { toast } from 'sonner'
+import { useQuery } from '@tanstack/react-query'
 import { listUsers, updateUser } from '../../api/users'
 import { listCatalog } from '../../api/catalogs'
 import { getErrorMessage } from '../../lib/api'
-import { useAsync } from '../../hooks/useAsync'
 import { useDebounce } from '../../hooks/useDebounce'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Card, CardBody } from '../../components/ui/Card'
@@ -13,7 +13,7 @@ import { Input } from '../../components/ui/Input'
 import { Badge } from '../../components/ui/Badge'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { AlertBanner } from '../../components/ui/AlertBanner'
-import { Spinner } from '../../components/ui/Spinner'
+import { TableSkeleton } from '../../components/ui/Skeleton'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { formatDate } from '../../lib/format'
 import { UserFormModal, UserRolesModal } from './UserModals'
@@ -46,8 +46,14 @@ function userStatusTone(status: string): 'green' | 'red' | 'yellow' | 'slate' {
 }
 
 export function UsersPage() {
-  const { data, error, loading, reload } = useAsync(listUsers, [])
-  const userTypes = useAsync(() => listCatalog('USER_TYPE'), [])
+  const { data, error, isLoading, refetch } = useQuery({
+    queryKey: ['users'],
+    queryFn: listUsers,
+  })
+  const userTypes = useQuery({
+    queryKey: ['catalog', 'USER_TYPE'],
+    queryFn: () => listCatalog('USER_TYPE'),
+  })
   const [query, setQuery] = useState('')
   const debouncedQuery = useDebounce(query, 250)
 
@@ -80,7 +86,7 @@ export function UsersPage() {
       })
       toast.success(toggling.active ? 'Usuario desactivado.' : 'Usuario activado.')
       setToggling(null)
-      reload()
+      void refetch()
     } catch (err) {
       setTogglingError(getErrorMessage(err))
     } finally {
@@ -119,10 +125,10 @@ export function UsersPage() {
             </div>
           </div>
 
-          {loading ? (
-            <Spinner />
+          {isLoading ? (
+            <TableSkeleton rows={6} columns={6} />
           ) : error ? (
-            <AlertBanner tone="error" title="No se pudieron cargar los usuarios" message={error} />
+            <AlertBanner tone="error" title="No se pudieron cargar los usuarios" message={getErrorMessage(error)} />
           ) : filtered.length === 0 ? (
             <EmptyState
               icon={Users}
@@ -177,7 +183,7 @@ export function UsersPage() {
                           {user.roles.map((role) => (
                             <span
                               key={role}
-                              className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600"
+                              className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-300 dark:text-slate-700"
                             >
                               {role.replace('ROLE_', '')}
                             </span>
@@ -219,7 +225,7 @@ export function UsersPage() {
       <UserFormModal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        onSuccess={reload}
+        onSuccess={() => void refetch()}
       />
 
       {rolesFor && (
@@ -227,7 +233,7 @@ export function UsersPage() {
           user={rolesFor}
           open
           onClose={() => setRolesFor(null)}
-          onSuccess={reload}
+          onSuccess={() => void refetch()}
         />
       )}
 

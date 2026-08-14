@@ -4,11 +4,11 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { toast } from 'sonner'
 import { CalendarClock, Pencil, Plus } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
 import { createAvailability, listAvailability, updateAvailability } from '../../api/availability'
 import { listCatalog } from '../../api/catalogs'
 import { getErrorMessage } from '../../lib/api'
 import { useAuthStore } from '../../store/authStore'
-import { useAsync } from '../../hooks/useAsync'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Card, CardBody } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
@@ -54,12 +54,18 @@ export function AvailabilityPage() {
   const [editing, setEditing] = useState<TherapistAvailability | null>(null)
   const [serverError, setServerError] = useState<string | null>(null)
 
-  const days = useAsync(() => listCatalog('DAY_OF_WEEK'), [])
-  const locations = useAsync(() => listCatalog('SERVICE_LOCATION_TYPE'), [])
-  const { data, error, loading, reload } = useAsync(
-    () => listAvailability(therapistUserId),
-    [therapistUserId],
-  )
+  const days = useQuery({
+    queryKey: ['catalog', 'DAY_OF_WEEK'],
+    queryFn: () => listCatalog('DAY_OF_WEEK'),
+  })
+  const locations = useQuery({
+    queryKey: ['catalog', 'SERVICE_LOCATION_TYPE'],
+    queryFn: () => listCatalog('SERVICE_LOCATION_TYPE'),
+  })
+  const { data, error, isLoading, refetch } = useQuery({
+    queryKey: ['availability', therapistUserId],
+    queryFn: () => listAvailability(therapistUserId),
+  })
 
   const {
     register,
@@ -128,7 +134,7 @@ export function AvailabilityPage() {
       }
       setModalOpen(false)
       setEditing(null)
-      reload()
+      void refetch()
     } catch (err) {
       setServerError(getErrorMessage(err))
     }
@@ -164,13 +170,13 @@ export function AvailabilityPage() {
 
       <Card>
         <CardBody>
-          {loading ? (
+          {isLoading ? (
             <Spinner />
           ) : error ? (
             <AlertBanner
               tone="error"
               title="No se pudo cargar tu disponibilidad"
-              message={error}
+              message={getErrorMessage(error)}
             />
           ) : (data ?? []).length === 0 ? (
             <EmptyState
@@ -188,7 +194,7 @@ export function AvailabilityPage() {
               {(data ?? []).map((availability) => (
                 <div
                   key={availability.therapistAvailabilityId}
-                  className="flex items-start justify-between gap-3 rounded-lg border border-slate-200 p-4"
+                  className="flex items-start justify-between gap-3 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-300 dark:bg-slate-200"
                 >
                   <div>
                     <p className="font-medium text-slate-800">{dayName(availability.dayOfWeekId)}</p>
@@ -279,7 +285,7 @@ export function AvailabilityPage() {
           <label className="flex items-center gap-2 text-sm text-slate-700">
             <input
               type="checkbox"
-              className="size-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+              className="size-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500 dark:border-slate-500 dark:text-teal-400 dark:focus:ring-teal-500/30"
               {...register('active')}
             />
             Disponibilidad activa

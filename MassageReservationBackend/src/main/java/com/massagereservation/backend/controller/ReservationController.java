@@ -9,9 +9,13 @@ import com.massagereservation.backend.util.GenericMessageCode;
 import com.massagereservation.backend.util.SecurityUtils;
 import com.massagereservation.backend.util.TraceIdUtils;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -36,23 +40,30 @@ public class ReservationController {
 
   @GetMapping("/me")
   @PreAuthorize("hasAuthority('RESERVATIONS.VIEW_OWN')")
-  public ApiResponse<List<ReservationResponse>> myReservations(HttpServletRequest httpRequest) {
+  public ApiResponse<List<ReservationResponse>> myReservations(
+      @PageableDefault(size = 20) Pageable pageable,
+      HttpServletRequest httpRequest,
+      HttpServletResponse httpResponse) {
     String traceId = TraceIdUtils.getOrCreate(httpRequest);
+    Page<ReservationResponse> page =
+        reservationService.listForCustomer(SecurityUtils.currentUser().userId(), pageable);
+    setPaginationHeaders(httpResponse, page);
     return ApiResponse.success(
-        GenericMessageCode.RESERVATIONS_CONSULTED,
-        reservationService.listForCustomer(SecurityUtils.currentUser().userId()),
-        traceId);
+        GenericMessageCode.RESERVATIONS_CONSULTED, page.getContent(), traceId);
   }
 
   @GetMapping("/assigned")
   @PreAuthorize("hasAuthority('RESERVATIONS.APPROVE')")
   public ApiResponse<List<ReservationResponse>> assignedReservations(
-      HttpServletRequest httpRequest) {
+      @PageableDefault(size = 20) Pageable pageable,
+      HttpServletRequest httpRequest,
+      HttpServletResponse httpResponse) {
     String traceId = TraceIdUtils.getOrCreate(httpRequest);
+    Page<ReservationResponse> page =
+        reservationService.listForTherapist(SecurityUtils.currentUser().userId(), pageable);
+    setPaginationHeaders(httpResponse, page);
     return ApiResponse.success(
-        GenericMessageCode.ASSIGNED_RESERVATIONS_CONSULTED,
-        reservationService.listForTherapist(SecurityUtils.currentUser().userId()),
-        traceId);
+        GenericMessageCode.ASSIGNED_RESERVATIONS_CONSULTED, page.getContent(), traceId);
   }
 
   @PutMapping("/{reservationId}/status")
@@ -68,5 +79,13 @@ public class ReservationController {
         reservationService.updateStatus(
             reservationId, SecurityUtils.currentUser().userId(), request, traceId),
         traceId);
+  }
+
+  private void setPaginationHeaders(
+      HttpServletResponse httpResponse, Page<ReservationResponse> page) {
+    httpResponse.setHeader("X-Page-Number", String.valueOf(page.getNumber()));
+    httpResponse.setHeader("X-Page-Size", String.valueOf(page.getSize()));
+    httpResponse.setHeader("X-Total-Elements", String.valueOf(page.getTotalElements()));
+    httpResponse.setHeader("X-Total-Pages", String.valueOf(page.getTotalPages()));
   }
 }

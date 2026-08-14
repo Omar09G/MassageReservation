@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { ScrollText } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
 import { listAuditEvents } from '../../api/audit'
-import { useAsync } from '../../hooks/useAsync'
+import { getErrorMessage } from '../../lib/api'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Card, CardBody } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
 import { Badge } from '../../components/ui/Badge'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { AlertBanner } from '../../components/ui/AlertBanner'
-import { Spinner } from '../../components/ui/Spinner'
+import { TableSkeleton } from '../../components/ui/Skeleton'
 import { formatDateTime, titleCase } from '../../lib/format'
 
 const PAGE_SIZE = 50
@@ -24,10 +25,10 @@ function actionTone(action: string): 'green' | 'red' | 'blue' | 'yellow' | 'slat
 
 export function AuditPage() {
   const [page, setPage] = useState(0)
-  const { data, error, loading, reload } = useAsync(
-    () => listAuditEvents(page, PAGE_SIZE),
-    [page],
-  )
+  const { data, error, isLoading, refetch } = useQuery({
+    queryKey: ['auditEvents', page],
+    queryFn: () => listAuditEvents(page, PAGE_SIZE),
+  })
 
   const total = data?.length ?? 0
   const hasMore = total === PAGE_SIZE
@@ -42,10 +43,10 @@ export function AuditPage() {
 
       <Card>
         <CardBody>
-          {loading ? (
-            <Spinner />
+          {isLoading ? (
+            <TableSkeleton rows={8} columns={6} />
           ) : error ? (
-            <AlertBanner tone="error" title="No se pudieron cargar los eventos" message={error} />
+            <AlertBanner tone="error" title="No se pudieron cargar los eventos" message={getErrorMessage(error)} />
           ) : total === 0 ? (
             <EmptyState
               icon={ScrollText}
@@ -104,14 +105,14 @@ export function AuditPage() {
 
       {total > 0 && (
         <div className="flex items-center justify-end gap-3">
-          <Button variant="outline" size="sm" disabled={page === 0 || loading} onClick={() => setPage((p) => p - 1)}>
+          <Button variant="outline" size="sm" disabled={page === 0 || isLoading} onClick={() => setPage((p) => p - 1)}>
             Anterior
           </Button>
           <span className="text-sm text-slate-500">Página {page + 1}</span>
-          <Button variant="outline" size="sm" disabled={!hasMore || loading} onClick={() => setPage((p) => p + 1)}>
+          <Button variant="outline" size="sm" disabled={!hasMore || isLoading} onClick={() => setPage((p) => p + 1)}>
             Siguiente
           </Button>
-          <Button variant="ghost" size="sm" onClick={reload}>
+          <Button variant="ghost" size="sm" onClick={() => void refetch()}>
             Recargar
           </Button>
         </div>

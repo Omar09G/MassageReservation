@@ -6,6 +6,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import org.slf4j.MDC;
 import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -21,6 +22,11 @@ public class TraceIdFilter extends OncePerRequestFilter {
       throws ServletException, IOException {
     String traceId = TraceIdUtils.getOrCreate(request);
     response.setHeader("X-Trace-Id", traceId);
-    filterChain.doFilter(request, response);
+    MDC.put("traceId", traceId);
+    try {
+      filterChain.doFilter(request, response);
+    } finally {
+      MDC.remove("traceId");
+    }
   }
 }

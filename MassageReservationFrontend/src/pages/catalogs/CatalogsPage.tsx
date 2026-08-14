@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { toast } from 'sonner'
 import { Pencil, Plus, Tags, Trash2 } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
 import {
   createCatalogItem,
   deleteCatalogItem,
@@ -11,7 +12,6 @@ import {
   updateCatalogItem,
 } from '../../api/catalogs'
 import { getErrorMessage } from '../../lib/api'
-import { useAsync } from '../../hooks/useAsync'
 import { CATALOG_TYPES, type CatalogItem, type CatalogType } from '../../types/catalog'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Card, CardBody } from '../../components/ui/Card'
@@ -23,7 +23,7 @@ import { Modal } from '../../components/ui/Modal'
 import { Badge } from '../../components/ui/Badge'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { AlertBanner } from '../../components/ui/AlertBanner'
-import { Spinner } from '../../components/ui/Spinner'
+import { TableSkeleton } from '../../components/ui/Skeleton'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { titleCase } from '../../lib/format'
 
@@ -41,7 +41,10 @@ type ItemFormValues = z.infer<typeof itemSchema>
 
 export function CatalogsPage() {
   const [selectedType, setSelectedType] = useState<CatalogType>('USER_TYPE')
-  const catalog = useAsync(() => listCatalog(selectedType), [selectedType])
+  const catalog = useQuery({
+    queryKey: ['catalog', selectedType],
+    queryFn: () => listCatalog(selectedType),
+  })
 
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<CatalogItem | null>(null)
@@ -102,7 +105,7 @@ export function CatalogsPage() {
       }
       setModalOpen(false)
       setEditing(null)
-      catalog.reload()
+      void catalog.refetch()
     } catch (err) {
       setServerError(getErrorMessage(err))
     }
@@ -115,7 +118,7 @@ export function CatalogsPage() {
       await deleteCatalogItem(selectedType, deleting.id)
       toast.success('Elemento eliminado.')
       setDeleting(null)
-      catalog.reload()
+      void catalog.refetch()
     } catch (err) {
       toast.error(getErrorMessage(err))
       setDeleting(null)
@@ -154,10 +157,10 @@ export function CatalogsPage() {
             </FormField>
           </div>
 
-          {catalog.loading ? (
-            <Spinner />
+          {catalog.isLoading ? (
+            <TableSkeleton rows={6} columns={5} />
           ) : catalog.error ? (
-            <AlertBanner tone="error" title="No se pudo cargar el catálogo" message={catalog.error} />
+            <AlertBanner tone="error" title="No se pudo cargar el catálogo" message={getErrorMessage(catalog.error)} />
           ) : (catalog.data?.length ?? 0) === 0 ? (
             <EmptyState
               icon={Tags}
@@ -215,7 +218,7 @@ export function CatalogsPage() {
                             size="icon"
                             onClick={() => setDeleting(item)}
                             aria-label="Eliminar elemento"
-                            className="text-rose-500 hover:bg-rose-50 hover:text-rose-600"
+                            className="text-rose-500 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950"
                           >
                             <Trash2 className="size-4" />
                           </Button>
@@ -276,7 +279,7 @@ export function CatalogsPage() {
           <label className="flex items-center gap-2 text-sm text-slate-700">
             <input
               type="checkbox"
-              className="size-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+              className="size-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500 dark:border-slate-500 dark:text-teal-400 dark:focus:ring-teal-500/30"
               {...register('active')}
             />
             Activo

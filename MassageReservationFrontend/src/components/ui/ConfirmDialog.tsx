@@ -41,10 +41,10 @@ export function ConfirmDialog({
       }
     >
       <div className="flex items-start gap-3">
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-rose-50">
-          <TriangleAlert className="size-5 text-rose-600" aria-hidden="true" />
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-rose-50 dark:bg-rose-950">
+          <TriangleAlert className="size-5 text-rose-600 dark:text-rose-400" aria-hidden="true" />
         </div>
-        <p className="text-sm text-slate-600">{message}</p>
+        <p className="text-sm text-slate-600 dark:text-slate-300">{message}</p>
       </div>
     </Modal>
   )

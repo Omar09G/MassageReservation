@@ -20,13 +20,13 @@ export function PageHeader({
     <div className={cn('flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between', className)}>
       <div className="flex items-center gap-3">
         {icon && (
-          <div className="flex size-11 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
+          <div className="flex size-11 items-center justify-center rounded-xl bg-teal-50 text-teal-600 dark:bg-teal-950 dark:text-teal-400">
             {icon}
           </div>
         )}
         <div>
-          <h1 className="text-xl font-semibold text-slate-900 sm:text-2xl">{title}</h1>
-          {description && <p className="text-sm text-slate-500">{description}</p>}
+          <h1 className="text-xl font-semibold text-slate-900 sm:text-2xl dark:text-slate-100">{title}</h1>
+          {description && <p className="text-sm text-slate-500 dark:text-slate-400">{description}</p>}
         </div>
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}

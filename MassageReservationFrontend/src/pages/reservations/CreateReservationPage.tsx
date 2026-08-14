@@ -9,7 +9,7 @@ import { createReservation } from '../../api/reservations'
 import { listMassagePackages, listMassageTypes, listTherapists } from '../../api/reference'
 import { listCatalog } from '../../api/catalogs'
 import { getErrorMessage } from '../../lib/api'
-import { useAsync } from '../../hooks/useAsync'
+import { useQuery } from '@tanstack/react-query'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Card, CardBody, CardHeader } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
@@ -71,10 +71,22 @@ type SelectionMode = 'type' | 'package'
 
 export function CreateReservationPage() {
   const navigate = useNavigate()
-  const therapists = useAsync(listTherapists, [])
-  const massageTypes = useAsync(listMassageTypes, [])
-  const massagePackages = useAsync(listMassagePackages, [])
-  const locations = useAsync(() => listCatalog('SERVICE_LOCATION_TYPE'), [])
+  const therapists = useQuery({
+    queryKey: ['therapists'],
+    queryFn: listTherapists,
+  })
+  const massageTypes = useQuery({
+    queryKey: ['massageTypes'],
+    queryFn: listMassageTypes,
+  })
+  const massagePackages = useQuery({
+    queryKey: ['massagePackages'],
+    queryFn: listMassagePackages,
+  })
+  const locations = useQuery({
+    queryKey: ['catalog', 'SERVICE_LOCATION_TYPE'],
+    queryFn: () => listCatalog('SERVICE_LOCATION_TYPE'),
+  })
   const [mode, setMode] = useState<SelectionMode>('type')
   const [serverError, setServerError] = useState<string | null>(null)
 
@@ -99,7 +111,10 @@ export function CreateReservationPage() {
   const serviceLocation = watch('serviceLocationTypeCode')
 
   const loading =
-    therapists.loading || massageTypes.loading || massagePackages.loading || locations.loading
+    therapists.isPending ||
+    massageTypes.isPending ||
+    massagePackages.isPending ||
+    locations.isPending
   const loadError = therapists.error ?? massageTypes.error ?? massagePackages.error ?? locations.error
 
   const onSubmit = async (values: CreateFormValues) => {
@@ -135,7 +150,7 @@ export function CreateReservationPage() {
       <AlertBanner
         tone="error"
         title="No se pudo cargar la información"
-        message={loadError}
+        message={loadError ? getErrorMessage(loadError) : ''}
       />
     )
   }
@@ -182,7 +197,7 @@ export function CreateReservationPage() {
                     className={cn(
                       'flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition-colors',
                       serviceLocation === location.code
-                        ? 'border-teal-500 bg-teal-50 ring-1 ring-teal-500'
+                        ? 'border-teal-500 bg-teal-50 ring-1 ring-teal-500 dark:border-teal-400 dark:bg-teal-950 dark:ring-teal-500/40'
                         : 'border-slate-200 hover:border-slate-300',
                     )}
                   >
@@ -193,9 +208,9 @@ export function CreateReservationPage() {
                       {...register('serviceLocationTypeCode')}
                     />
                     {location.code === 'LOCAL' ? (
-                      <Store className="size-5 text-teal-600" aria-hidden="true" />
+                      <Store className="size-5 text-teal-600 dark:text-teal-400" aria-hidden="true" />
                     ) : (
-                      <Home className="size-5 text-teal-600" aria-hidden="true" />
+                      <Home className="size-5 text-teal-600 dark:text-teal-400" aria-hidden="true" />
                     )}
                     <div>
                       <p className="text-sm font-medium text-slate-800">{location.name}</p>
@@ -242,7 +257,7 @@ export function CreateReservationPage() {
                   onClick={() => setMode('type')}
                   className={cn(
                     'rounded-md px-4 py-1.5 text-sm font-medium transition-colors',
-                    mode === 'type' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500',
+                    mode === 'type' ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-200 dark:text-slate-100' : 'text-slate-500',
                   )}
                 >
                   Tipo de masaje
@@ -252,7 +267,7 @@ export function CreateReservationPage() {
                   onClick={() => setMode('package')}
                   className={cn(
                     'rounded-md px-4 py-1.5 text-sm font-medium transition-colors',
-                    mode === 'package' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500',
+                    mode === 'package' ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-200 dark:text-slate-100' : 'text-slate-500',
                   )}
                 >
                   Paquete

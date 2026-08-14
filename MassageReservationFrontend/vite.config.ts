@@ -21,5 +21,19 @@ export default defineConfig(({ mode }) => {
     preview: {
       port,
     },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            react: ['react', 'react-dom', 'react-router-dom'],
+            query: ['@tanstack/react-query'],
+            charts: ['recharts'],
+            forms: ['react-hook-form', 'zod', '@hookform/resolvers'],
+            state: ['zustand'],
+            ui: ['lucide-react', 'sonner', 'date-fns', 'clsx'],
+          },
+        },
+      },
+    },
   }
 })

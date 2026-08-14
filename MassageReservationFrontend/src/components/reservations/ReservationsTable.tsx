@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import { CalendarClock, Pencil } from 'lucide-react'
-import { Badge, reservationStatusTone } from '../ui/Badge'
+import { Badge } from '../ui/Badge'
+import { reservationStatusTone } from '../../lib/reservationStatus'
 import { EmptyState } from '../ui/EmptyState'
 import { Button } from '../ui/Button'
 import { titleCase, formatDateTime, formatCurrency } from '../../lib/format'
@@ -12,7 +13,7 @@ interface ReservationsTableProps {
   onStatusChange?: (reservation: Reservation) => void
 }
 
-export function ReservationsTable({
+export const ReservationsTable = memo(function ReservationsTable({
   reservations,
   onStatusChange,
 }: ReservationsTableProps) {
@@ -46,7 +47,7 @@ export function ReservationsTable({
           onChange={(event) => setSearch(event.target.value)}
           placeholder="Buscar por folio…"
           aria-label="Buscar reservación"
-          className="h-10 w-full max-w-xs rounded-lg border border-slate-300 bg-white px-3 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-100"
+          className="h-10 w-full max-w-xs rounded-lg border border-slate-300 bg-white px-3 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-100 dark:border-slate-400 dark:bg-slate-200 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-teal-400 dark:focus:ring-teal-500/20"
         />
       </div>
 
@@ -108,4 +109,4 @@ export function ReservationsTable({
       )}
     </div>
   )
-}
+})

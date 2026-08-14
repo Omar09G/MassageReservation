@@ -451,6 +451,8 @@ CREATE INDEX idx_audit_actor ON audit_event(actor_user_id);
 CREATE INDEX idx_audit_customer ON audit_event(customer_user_id);
 CREATE INDEX idx_audit_therapist ON audit_event(therapist_user_id);
 CREATE INDEX idx_audit_reservation ON audit_event(reservation_id);
+CREATE INDEX idx_reservation_customer_status_date ON reservation(customer_user_id, reservation_status_id, scheduled_start_at_local);
+CREATE INDEX idx_reservation_therapist_status_date ON reservation(therapist_user_id, reservation_status_id, scheduled_start_at_local);
 
 CREATE TRIGGER trg_system_setting_updated_at
 BEFORE UPDATE ON system_setting

@@ -208,12 +208,12 @@ export function RegisterPage() {
         </Button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-slate-500">
-        ¿Ya tienes cuenta?{' '}
-        <Link to="/login" className="font-medium text-teal-600 hover:text-teal-700">
-          Inicia sesión
-        </Link>
-      </p>
+<p className="mt-6 text-center text-sm text-slate-500">
+          ¿Ya tienes cuenta?{' '}
+          <Link to="/login" className="font-medium text-teal-600 hover:text-teal-700 dark:text-teal-400 dark:hover:text-teal-300">
+            Inicia sesión
+          </Link>
+        </p>
     </AuthShell>
   )
 }

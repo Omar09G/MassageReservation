@@ -107,16 +107,16 @@ export function LoginPage() {
         </Button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-slate-500">
-        ¿No tienes cuenta?{' '}
-        <Link to="/register" className="font-medium text-teal-600 hover:text-teal-700">
-          Regístrate aquí
-        </Link>
-      </p>
+<p className="mt-6 text-center text-sm text-slate-500">
+          ¿No tienes cuenta?{' '}
+          <Link to="/register" className="font-medium text-teal-600 hover:text-teal-700 dark:text-teal-400 dark:hover:text-teal-300">
+            Regístrate aquí
+          </Link>
+        </p>
 
       <div className="mt-6 rounded-lg bg-slate-50 p-3 text-xs text-slate-500 ring-1 ring-slate-100">
         <p className="flex items-center gap-1.5 font-medium text-slate-600">
-          <Sparkles className="size-3.5 text-teal-600" />
+          <Sparkles className="size-3.5 text-teal-600 dark:text-teal-400" />
           Usuarios de demostración
         </p>
         <p className="mt-1">admin@massage.local · cliente@massage.local · masajista@massage.local</p>

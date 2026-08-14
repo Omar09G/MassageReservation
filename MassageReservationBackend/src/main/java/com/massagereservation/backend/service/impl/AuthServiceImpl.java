@@ -96,10 +96,20 @@ public class AuthServiceImpl implements AuthService {
   public LoginResponse refresh(RefreshTokenRequest request, String traceId, String remoteIp) {
     JwtClaims claims = jwtService.parseRefreshToken(request.refreshToken());
     rateLimitService.checkRefreshLimit(claims.userId(), remoteIp);
-    if (!tokenSessionService.isTokenActive(claims.tokenId(), true)
-        || !tokenSessionService.isSessionActive(claims.userId(), claims.sessionId())) {
+    boolean sessionActive =
+        tokenSessionService.isSessionActive(claims.userId(), claims.sessionId());
+    if (!sessionActive) {
       throw new InvalidTokenException(GenericMessageCodeError.REFRESH_TOKEN_EXPIRES_INVALID);
     }
+
+    if (tokenSessionService.isRefreshTokenUsed(claims.tokenId())
+        || !tokenSessionService.isTokenActive(claims.tokenId(), true)) {
+      tokenSessionService.invalidateUserSessions(claims.userId());
+      throw new InvalidTokenException(GenericMessageCodeError.REFRESH_TOKEN_EXPIRES_INVALID);
+    }
+
+    tokenSessionService.markRefreshTokenUsed(claims.tokenId());
+    tokenSessionService.invalidateToken(claims.tokenId(), true);
     return createSession(Objects.requireNonNull(claims.userId()), traceId, "AUTH.REFRESH");
   }
 

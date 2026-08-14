@@ -1,8 +1,30 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
     Roboto, sans-serif;
+}
+
+/*
+ * Modo oscuro: invertimos la escala slate bajo `.dark` para que las clases
+ * existentes (text/border/bg-slate-*) se adapten en un único punto. Las
+ * superficies `bg-white` y los acentos de color se ajustan con variantes
+ * `dark:` en los componentes (Card, Button, Badge, Input, etc.).
+ */
+.dark {
+  --color-slate-50: #0f172a;
+  --color-slate-100: #172034;
+  --color-slate-200: #1e293b;
+  --color-slate-300: #334155;
+  --color-slate-400: #64748b;
+  --color-slate-500: #94a3b8;
+  --color-slate-600: #cbd5e1;
+  --color-slate-700: #e2e8f0;
+  --color-slate-800: #f1f5f9;
+  --color-slate-900: #f8fafc;
+  --color-slate-950: #020617;
 }
 
 html {

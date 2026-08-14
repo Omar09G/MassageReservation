@@ -1,0 +1,26 @@
+[versions]
+spring-boot = "3.5.4"
+java = "17"
+spotless = "6.25.0"
+jacoco = "0.8.12"
+nimbus-jose-jwt = "10.0.2"
+mapstruct = "1.5.5.Final"
+logstash-logback-encoder = "8.1"
+lombok-mapstruct-binding = "0.2.0"
+testcontainers = "1.20.1"
+assertj = "3.26.3"
+
+[libraries]
+nimbus-jose-jwt = { module = "com.nimbusds:nimbus-jose-jwt", version.ref = "nimbus-jose-jwt" }
+mapstruct = { module = "org.mapstruct:mapstruct", version.ref = "mapstruct" }
+mapstruct-processor = { module = "org.mapstruct:mapstruct-processor", version.ref = "mapstruct" }
+logstash-logback-encoder = { module = "net.logstash.logback:logstash-logback-encoder", version.ref = "logstash-logback-encoder" }
+lombok-mapstruct-binding = { module = "org.projectlombok:lombok-mapstruct-binding", version.ref = "lombok-mapstruct-binding" }
+testcontainers-junit-jupiter = { module = "org.testcontainers:junit-jupiter", version.ref = "testcontainers" }
+testcontainers-postgresql = { module = "org.testcontainers:postgresql", version.ref = "testcontainers" }
+assertj = { module = "org.assertj:assertj-core", version.ref = "assertj" }
+
+[plugins]
+spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
+spring-dependency-management = { id = "io.spring.dependency-management", version = "1.1.7" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }

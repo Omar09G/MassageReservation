@@ -17,3 +17,4 @@ trustPolicyExclude:
 allowBuilds:
   esbuild: true
   "@tailwindcss/oxide": true
+  msw: set this to true or false

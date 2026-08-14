@@ -76,4 +76,7 @@ public class GenericMessageCode {
   public static final String NOTIFICATION_TYPE_RESERVATION_STATUS = "RESERVATION.STATUS_UPDATED";
 
   public static final String AUDIT_LOG_TABLA_NOTIFICATION = "notification";
+
+  // Messages for AuditController
+  public static final String AUDIT_CONSULTED = "Audit events consulted";
 }

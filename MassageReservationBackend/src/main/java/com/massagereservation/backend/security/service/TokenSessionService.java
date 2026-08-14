@@ -71,6 +71,20 @@ public class TokenSessionService {
         Objects.requireNonNull(refreshToken ? refreshKey(tokenId) : accessKey(tokenId)));
   }
 
+  public void markRefreshTokenUsed(String tokenId) {
+    redisTemplate
+        .opsForValue()
+        .set(
+            Objects.requireNonNull(refreshUsedKey(tokenId)),
+            Objects.requireNonNull(tokenId),
+            Objects.requireNonNull(
+                appProperties.getSecurity().getJwt().getRefreshTokenExpiration()));
+  }
+
+  public boolean isRefreshTokenUsed(String tokenId) {
+    return redisTemplate.opsForValue().get(Objects.requireNonNull(refreshUsedKey(tokenId))) != null;
+  }
+
   public void registerRateLimit(String key, Duration duration) {
     Long current = redisTemplate.opsForValue().increment(Objects.requireNonNull(key));
     if (current != null && current == 1L) {
@@ -89,6 +103,10 @@ public class TokenSessionService {
 
   private String refreshKey(String tokenId) {
     return GenericCodeRedis.AUTH_REFRESH + tokenId;
+  }
+
+  private String refreshUsedKey(String tokenId) {
+    return GenericCodeRedis.AUTH_REFRESH_USED + tokenId;
   }
 
   private String userSessionKey(Long userId) {

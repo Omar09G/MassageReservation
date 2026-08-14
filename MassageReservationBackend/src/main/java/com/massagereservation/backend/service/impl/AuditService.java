@@ -2,10 +2,14 @@ package com.massagereservation.backend.service.impl;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.massagereservation.backend.dto.response.AuditEventResponse;
 import com.massagereservation.backend.entity.AuditEvent;
 import com.massagereservation.backend.repository.AuditEventRepository;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -42,6 +46,37 @@ public class AuditService {
     event.setAdminOnly(true);
     event.setCreatedAtLocal(LocalDateTime.now());
     auditEventRepository.save(event);
+  }
+
+  public Page<AuditEventResponse> list(int page, int size) {
+    int safePage = Math.max(page, 0);
+    int safeSize = Math.min(Math.max(size, 1), 500);
+    PageRequest pageRequest =
+        PageRequest.of(
+            safePage,
+            safeSize,
+            Sort.by(Sort.Order.desc("createdAtLocal"), Sort.Order.desc("auditEventId")));
+    return auditEventRepository.findAll(pageRequest).map(AuditService::toResponse);
+  }
+
+  private static AuditEventResponse toResponse(AuditEvent event) {
+    return AuditEventResponse.builder()
+        .auditEventId(event.getAuditEventId())
+        .actorUserId(event.getActorUserId())
+        .actorRoleId(event.getActorRoleId())
+        .customerUserId(event.getCustomerUserId())
+        .therapistUserId(event.getTherapistUserId())
+        .reservationId(event.getReservationId())
+        .entityTable(event.getEntityTable())
+        .entityId(event.getEntityId())
+        .actionCode(event.getActionCode())
+        .eventDescription(event.getEventDescription())
+        .oldValuesJson(event.getOldValuesJson())
+        .newValuesJson(event.getNewValuesJson())
+        .ipAddress(event.getIpAddress())
+        .adminOnly(event.getAdminOnly())
+        .createdAtLocal(event.getCreatedAtLocal())
+        .build();
   }
 
   private String writeJson(Object values) {

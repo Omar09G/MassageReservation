@@ -12,9 +12,10 @@ import com.massagereservation.backend.repository.TherapistAvailabilityRepository
 import com.massagereservation.backend.service.TherapistAvailabilityService;
 import com.massagereservation.backend.util.GenericMessageCode;
 import com.massagereservation.backend.util.GenericMessageCodeError;
-import java.util.List;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -54,17 +55,11 @@ public class TherapistAvailabilityServiceImpl implements TherapistAvailabilitySe
 
   @Override
   @Transactional(readOnly = true)
-  public List<TherapistAvailabilityResponse> listByTherapist(Long therapistUserId) {
-
-    List<TherapistAvailability> availabilities =
-        therapistAvailabilityRepository.findByTherapistUserId(therapistUserId);
-
-    if (availabilities.isEmpty()) {
-      throw new ResourceNotFoundException(
-          GenericMessageCodeError.THERAPIST_AVAILABILITY_NOT_FOUND + therapistUserId);
-    }
-
-    return availabilities.stream().map(therapistAvailabilityMapper::toResponse).toList();
+  public Page<TherapistAvailabilityResponse> listByTherapist(
+      Long therapistUserId, Pageable pageable) {
+    return therapistAvailabilityRepository
+        .findByTherapistUserId(therapistUserId, pageable)
+        .map(therapistAvailabilityMapper::toResponse);
   }
 
   @Override

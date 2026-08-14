@@ -1,5 +1,6 @@
-import { CalendarHeart, LockKeyhole, ShieldCheck } from 'lucide-react'
+import { CalendarHeart, LockKeyhole, Moon, ShieldCheck, Sun } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { useTheme } from '../../hooks/useTheme'
 
 interface AuthShellProps {
   title: string
@@ -26,8 +27,20 @@ const featureItems = [
 ]
 
 export function AuthShell({ title, subtitle, children }: AuthShellProps) {
+  const { theme, toggle } = useTheme()
+
   return (
     <div className="flex min-h-screen bg-slate-100">
+      <button
+        type="button"
+        onClick={toggle}
+        className="fixed right-4 top-4 z-20 rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-200 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-slate-300 dark:hover:text-slate-100"
+        aria-label={theme === 'dark' ? 'Activar modo claro' : 'Activar modo oscuro'}
+        title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
+      >
+        {theme === 'dark' ? <Sun className="size-5" /> : <Moon className="size-5" />}
+      </button>
+
       <div className="hidden w-1/2 flex-col justify-between bg-gradient-to-br from-teal-700 via-teal-600 to-emerald-700 p-12 text-white lg:flex">
         <div className="flex items-center gap-3">
           <div className="flex size-11 items-center justify-center rounded-xl bg-white/15">
@@ -73,7 +86,7 @@ export function AuthShell({ title, subtitle, children }: AuthShellProps) {
             </div>
             <div>
               <p className="text-lg font-semibold text-slate-900">Massage Reservation</p>
-              <p className="text-xs uppercase tracking-widest text-teal-600">
+              <p className="text-xs uppercase tracking-widest text-teal-600 dark:text-teal-400">
                 Bienestar y gestión
               </p>
             </div>

@@ -1,24 +1,46 @@
 package com.massagereservation.backend.service.impl;
 
-import com.massagereservation.backend.dto.request.CatalogUpsertRequest;
-import com.massagereservation.backend.dto.response.CatalogItemResponse;
-import com.massagereservation.backend.entity.*;
-import com.massagereservation.backend.enums.CatalogType;
-import com.massagereservation.backend.exception.BusinessException;
-import com.massagereservation.backend.exception.ResourceNotFoundException;
-import com.massagereservation.backend.repository.*;
-import com.massagereservation.backend.service.RateLimitService;
-import com.massagereservation.backend.service.catalog.CatalogService;
-import com.massagereservation.backend.util.FunctionUtilsGeneric;
-import com.massagereservation.backend.util.GenericMessageCodeError;
-import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Objects;
-import lombok.RequiredArgsConstructor;
+
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.HttpStatus;
 import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import com.massagereservation.backend.dto.request.CatalogUpsertRequest;
+import com.massagereservation.backend.dto.response.CatalogItemResponse;
+import com.massagereservation.backend.entity.BaseCodeCatalogEntity;
+import com.massagereservation.backend.entity.DayOfWeekCatalog;
+import com.massagereservation.backend.entity.MassageCategoryCatalog;
+import com.massagereservation.backend.entity.NotificationChannelCatalog;
+import com.massagereservation.backend.entity.NotificationStatusCatalog;
+import com.massagereservation.backend.entity.ReservationStatusCatalog;
+import com.massagereservation.backend.entity.ServiceLocationTypeCatalog;
+import com.massagereservation.backend.entity.SystemSetting;
+import com.massagereservation.backend.entity.UserStatusCatalog;
+import com.massagereservation.backend.entity.UserTypeCatalog;
+import com.massagereservation.backend.enums.CatalogType;
+import com.massagereservation.backend.exception.BusinessException;
+import com.massagereservation.backend.exception.ResourceNotFoundException;
+import com.massagereservation.backend.repository.DayOfWeekCatalogRepository;
+import com.massagereservation.backend.repository.MassageCategoryCatalogRepository;
+import com.massagereservation.backend.repository.NotificationChannelCatalogRepository;
+import com.massagereservation.backend.repository.NotificationStatusCatalogRepository;
+import com.massagereservation.backend.repository.ReservationStatusCatalogRepository;
+import com.massagereservation.backend.repository.ServiceLocationTypeCatalogRepository;
+import com.massagereservation.backend.repository.SystemSettingRepository;
+import com.massagereservation.backend.repository.UserStatusCatalogRepository;
+import com.massagereservation.backend.repository.UserTypeCatalogRepository;
+import com.massagereservation.backend.service.RateLimitService;
+import com.massagereservation.backend.service.catalog.CatalogService;
+import com.massagereservation.backend.util.FunctionUtilsGeneric;
+import com.massagereservation.backend.util.GenericMessageCodeError;
+
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
@@ -36,6 +58,7 @@ public class CatalogServiceImpl implements CatalogService {
   private final RateLimitService rateLimitService;
 
   @Override
+  @Cacheable(value = "catalogs", key = "#a0?.name()") 
   @Transactional(readOnly = true)
   public List<CatalogItemResponse> listCatalog(CatalogType type, HttpServletRequest httpRequest) {
 
@@ -74,6 +97,7 @@ public class CatalogServiceImpl implements CatalogService {
   }
 
   @Override
+  @CacheEvict(value = "catalogs", key = "#a0?.name()")
   @Transactional
   public CatalogItemResponse create(
       CatalogType type, CatalogUpsertRequest request, String traceId) {
@@ -122,6 +146,7 @@ public class CatalogServiceImpl implements CatalogService {
   }
 
   @Override
+  @CacheEvict(value = "catalogs", key = "#a0?.name()")
   @Transactional
   public CatalogItemResponse update(
       CatalogType type, Long itemId, CatalogUpsertRequest request, String traceId) {
@@ -205,6 +230,7 @@ public class CatalogServiceImpl implements CatalogService {
   }
 
   @Override
+  @CacheEvict(value = "catalogs", key = "#a0?.name()")
   @Transactional
   public void delete(CatalogType type, Long itemId, String traceId) {
     switch (type) {

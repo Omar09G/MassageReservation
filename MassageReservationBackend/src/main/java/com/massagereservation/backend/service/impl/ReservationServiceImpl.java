@@ -25,9 +25,10 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.List;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -149,22 +150,19 @@ public class ReservationServiceImpl implements ReservationService {
 
   @Override
   @Transactional(readOnly = true)
-  public List<ReservationResponse> listForCustomer(Long customerUserId) {
+  public Page<ReservationResponse> listForCustomer(Long customerUserId, Pageable pageable) {
 
-    List<Reservation> reservations = reservationRepository.findByCustomerUserUserId(customerUserId);
-    if (reservations.isEmpty()) {
-      throw new ResourceNotFoundException(
-          GenericMessageCodeError.RESERVATION_NOT_FOUND_FOR_CUSTOMER + ": " + customerUserId);
-    }
-    return reservations.stream().map(reservationMapper::toResponse).toList();
+    return reservationRepository
+        .findByCustomerUserUserId(customerUserId, pageable)
+        .map(reservationMapper::toResponse);
   }
 
   @Override
   @Transactional(readOnly = true)
-  public List<ReservationResponse> listForTherapist(Long therapistUserId) {
-    return reservationRepository.findByTherapistUserUserId(therapistUserId).stream()
-        .map(reservationMapper::toResponse)
-        .toList();
+  public Page<ReservationResponse> listForTherapist(Long therapistUserId, Pageable pageable) {
+    return reservationRepository
+        .findByTherapistUserUserId(therapistUserId, pageable)
+        .map(reservationMapper::toResponse);
   }
 
   @Override

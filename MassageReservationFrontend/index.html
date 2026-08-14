@@ -3,7 +3,26 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
     <title>Massage Reservation</title>
+    <script>
+      ;(() => {
+        try {
+          const stored = localStorage.getItem('massage-reservation-theme')
+          const dark = stored
+            ? stored === 'dark'
+            : window.matchMedia('(prefers-color-scheme: dark)').matches
+          if (dark) {
+            document.documentElement.classList.add('dark')
+            document.documentElement.style.colorScheme = 'dark'
+          } else {
+            document.documentElement.style.colorScheme = 'light'
+          }
+        } catch {
+          /* almacenamiento no disponible */
+        }
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

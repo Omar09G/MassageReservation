@@ -3,9 +3,9 @@ import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { toast } from 'sonner'
+import { useQuery } from '@tanstack/react-query'
 import { createUser, assignRoles } from '../../api/users'
 import { getErrorMessage } from '../../lib/api'
-import { useAsync } from '../../hooks/useAsync'
 import { listCatalog } from '../../api/catalogs'
 import { Modal } from '../../components/ui/Modal'
 import { Button } from '../../components/ui/Button'
@@ -58,8 +58,14 @@ interface UserFormModalProps {
 }
 
 export function UserFormModal({ open, onClose, onSuccess }: UserFormModalProps) {
-  const userTypes = useAsync(() => listCatalog('USER_TYPE'), [])
-  const userStatuses = useAsync(() => listCatalog('USER_STATUS'), [])
+  const userTypes = useQuery({
+    queryKey: ['catalog', 'USER_TYPE'],
+    queryFn: () => listCatalog('USER_TYPE'),
+  })
+  const userStatuses = useQuery({
+    queryKey: ['catalog', 'USER_STATUS'],
+    queryFn: () => listCatalog('USER_STATUS'),
+  })
   const [serverError, setServerError] = useState<string | null>(null)
 
   const {
@@ -216,7 +222,7 @@ export function UserFormModal({ open, onClose, onSuccess }: UserFormModalProps) 
                       key={role.code}
                       className={
                         checked
-                          ? 'flex cursor-pointer items-center gap-2 rounded-lg border border-teal-500 bg-teal-50 px-3 py-2 text-sm text-teal-700'
+                          ? 'flex cursor-pointer items-center gap-2 rounded-lg border border-teal-500 bg-teal-50 px-3 py-2 text-sm text-teal-700 dark:border-teal-400 dark:bg-teal-950 dark:text-teal-300'
                           : 'flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:border-slate-300'
                       }
                     >
@@ -229,7 +235,7 @@ export function UserFormModal({ open, onClose, onSuccess }: UserFormModalProps) 
                             : field.value.filter((item) => item !== role.code)
                           field.onChange(value)
                         }}
-                        className="size-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                        className="size-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500 dark:border-slate-500 dark:text-teal-400 dark:focus:ring-teal-500/30"
                       />
                       {role.label}
                     </label>
@@ -317,7 +323,7 @@ export function UserRolesModal({ user, open, onClose, onSuccess }: UserRolesModa
             key={role.code}
             className={
               selectedRoles.includes(role.code)
-                ? 'flex cursor-pointer items-center gap-2 rounded-lg border border-teal-500 bg-teal-50 px-3 py-2.5 text-sm text-teal-700'
+                ? 'flex cursor-pointer items-center gap-2 rounded-lg border border-teal-500 bg-teal-50 px-3 py-2.5 text-sm text-teal-700 dark:border-teal-400 dark:bg-teal-950 dark:text-teal-300'
                 : 'flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-600 hover:border-slate-300'
             }
           >
@@ -325,7 +331,7 @@ export function UserRolesModal({ user, open, onClose, onSuccess }: UserRolesModa
               type="checkbox"
               checked={selectedRoles.includes(role.code)}
               onChange={() => toggleRole(role.code)}
-              className="size-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+              className="size-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500 dark:border-slate-500 dark:text-teal-400 dark:focus:ring-teal-500/30"
             />
             <span>
               <span className="font-medium">{role.label}</span>

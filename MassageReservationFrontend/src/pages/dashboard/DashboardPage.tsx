@@ -17,9 +17,10 @@ import {
   Users,
 } from 'lucide-react'
 import { useAuthStore } from '../../store/authStore'
-import { useAsync } from '../../hooks/useAsync'
+import { useQuery } from '@tanstack/react-query'
 import { hasPermission } from '../../lib/permissions'
 import { PERMISSIONS } from '../../lib/permissions'
+import { getErrorMessage } from '../../lib/api'
 import { listUsers } from '../../api/users'
 import { listMyReservations, listAssignedReservations } from '../../api/reservations'
 import { listAuditEvents } from '../../api/audit'
@@ -27,7 +28,8 @@ import { listTherapists } from '../../api/reference'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { StatCard } from '../../components/ui/StatCard'
 import { Card, CardBody, CardHeader } from '../../components/ui/Card'
-import { Badge, reservationStatusTone } from '../../components/ui/Badge'
+import { Badge } from '../../components/ui/Badge'
+import { reservationStatusTone } from '../../lib/reservationStatus'
 import { AsyncState } from '../../components/guards/AsyncState'
 import { titleCase } from '../../lib/format'
 import type { Reservation } from '../../types/reservation'
@@ -63,17 +65,28 @@ export function DashboardPage() {
   const canApprove = hasPermission(session?.permissions, PERMISSIONS.RESERVATIONS_APPROVE)
   const canViewOwn = hasPermission(session?.permissions, PERMISSIONS.RESERVATIONS_VIEW_OWN)
 
-  const users = useAsync(listUsers, [])
-  const therapists = useAsync(listTherapists, [])
-  const audit = useAsync(() => listAuditEvents(0, 500), [])
-  const myReservations = useAsync(
-    () => (canViewOwn ? listMyReservations() : Promise.resolve([])),
-    [canViewOwn],
-  )
-  const assignedReservations = useAsync(
-    () => (canApprove ? listAssignedReservations() : Promise.resolve([])),
-    [canApprove],
-  )
+  const users = useQuery({
+    queryKey: ['users'],
+    queryFn: listUsers,
+  })
+  const therapists = useQuery({
+    queryKey: ['therapists'],
+    queryFn: listTherapists,
+  })
+  const audit = useQuery({
+    queryKey: ['auditEvents'],
+    queryFn: () => listAuditEvents(0, 500),
+  })
+  const myReservations = useQuery({
+    queryKey: ['myReservations', canViewOwn],
+    queryFn: listMyReservations,
+    enabled: canViewOwn,
+  })
+  const assignedReservations = useQuery({
+    queryKey: ['assignedReservations', canApprove],
+    queryFn: listAssignedReservations,
+    enabled: canApprove,
+  })
 
   const reservations: Reservation[] = isAdmin
     ? myReservations.data ?? []
@@ -119,19 +132,19 @@ export function DashboardPage() {
               title="Masajistas activos"
               value={therapists.data?.length ?? 0}
               icon={CalendarPlus}
-              iconClassName="bg-emerald-50 text-emerald-600"
+              iconClassName="bg-emerald-50 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400"
             />
             <StatCard
               title="Eventos de auditoría"
               value={audit.data?.length ?? 0}
               icon={ScrollText}
-              iconClassName="bg-violet-50 text-violet-600"
+              iconClassName="bg-violet-50 text-violet-600 dark:bg-violet-950 dark:text-violet-400"
             />
             <StatCard
               title="Mis reservaciones"
               value={reservations.length}
               icon={CalendarDays}
-              iconClassName="bg-sky-50 text-sky-600"
+              iconClassName="bg-sky-50 text-sky-600 dark:bg-sky-950 dark:text-sky-400"
             />
           </>
         )}
@@ -147,7 +160,7 @@ export function DashboardPage() {
                 title="Reservaciones asignadas"
                 value={assignedReservations.data?.length ?? 0}
                 icon={CalendarPlus}
-                iconClassName="bg-emerald-50 text-emerald-600"
+iconClassName="bg-emerald-50 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400"
               />
             )}
             {canCreate && (
@@ -155,7 +168,7 @@ export function DashboardPage() {
                 title="Reservaciones creadas"
                 value={canCreate ? reservations.length : 0}
                 icon={CalendarHeart}
-                iconClassName="bg-sky-50 text-sky-600"
+                iconClassName="bg-sky-50 text-sky-600 dark:bg-sky-950 dark:text-sky-400"
               />
             )}
           </>
@@ -294,8 +307,8 @@ export function DashboardPage() {
       )}
 
       <AsyncState
-        loading={users.loading || audit.loading}
-        error={users.error ?? audit.error}
+        loading={users.isPending || audit.isPending}
+        error={users.error || audit.error ? getErrorMessage(users.error ?? audit.error) : null}
       >
         <span className="sr-only">Datos cargados</span>
       </AsyncState>

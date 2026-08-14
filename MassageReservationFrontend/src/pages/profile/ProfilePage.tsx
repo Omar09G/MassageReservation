@@ -8,7 +8,7 @@ import { getUser, updateCustomerProfile, updateTherapistProfile, updateUser } fr
 import { listCatalog } from '../../api/catalogs'
 import { getErrorMessage } from '../../lib/api'
 import { useAuthStore } from '../../store/authStore'
-import { useAsync } from '../../hooks/useAsync'
+import { useQuery } from '@tanstack/react-query'
 import { hasRole } from '../../lib/permissions'
 import { ROLES } from '../../lib/permissions'
 import { PageHeader } from '../../components/ui/PageHeader'
@@ -60,8 +60,14 @@ export function ProfilePage() {
   const isTherapist = hasRole(session?.roles, ROLES.THERAPIST)
   const isCustomer = hasRole(session?.roles, ROLES.CUSTOMER)
 
-  const profile = useAsync(() => getUser(userId), [userId])
-  const channels = useAsync(() => listCatalog('NOTIFICATION_CHANNEL'), [])
+  const profile = useQuery({
+    queryKey: ['user', userId],
+    queryFn: () => getUser(userId),
+  })
+  const channels = useQuery({
+    queryKey: ['catalog', 'NOTIFICATION_CHANNEL'],
+    queryFn: () => listCatalog('NOTIFICATION_CHANNEL'),
+  })
 
   const [serverError, setServerError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -137,7 +143,7 @@ export function ProfilePage() {
         birthDate: values.birthDate || undefined,
       })
       toast.success('Información general actualizada.')
-      profile.reload()
+      void profile.refetch()
     } catch (err) {
       setServerError(getErrorMessage(err))
     } finally {
@@ -161,7 +167,7 @@ export function ProfilePage() {
         approvalRequired: values.approvalRequired,
       })
       toast.success('Perfil de masajista actualizado.')
-      profile.reload()
+      void profile.refetch()
     } catch (err) {
       setServerError(getErrorMessage(err))
     } finally {
@@ -180,7 +186,7 @@ export function ProfilePage() {
         medicalNotes: values.medicalNotes ?? '',
       })
       toast.success('Perfil de cliente actualizado.')
-      profile.reload()
+      void profile.refetch()
     } catch (err) {
       setServerError(getErrorMessage(err))
     } finally {
@@ -188,10 +194,10 @@ export function ProfilePage() {
     }
   }
 
-  if (profile.loading || channels.loading) return <Spinner />
+  if (profile.isPending || channels.isPending) return <Spinner />
   if (profile.error) {
     return (
-      <AlertBanner tone="error" title="No se pudo cargar tu perfil" message={profile.error} />
+      <AlertBanner tone="error" title="No se pudo cargar tu perfil" message={getErrorMessage(profile.error)} />
     )
   }
 
@@ -309,15 +315,15 @@ export function ProfilePage() {
                   </FormField>
                   <div className="flex items-center gap-6 sm:col-span-2">
                     <label className="flex items-center gap-2 text-sm text-slate-700">
-                      <input type="checkbox" className="size-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500" {...therapistForm.register('canLocalService')} />
+                      <input type="checkbox" className="size-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500 dark:border-slate-500 dark:text-teal-400 dark:focus:ring-teal-500/30" {...therapistForm.register('canLocalService')} />
                       Servicio en local
                     </label>
                     <label className="flex items-center gap-2 text-sm text-slate-700">
-                      <input type="checkbox" className="size-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500" {...therapistForm.register('canHomeService')} />
+                      <input type="checkbox" className="size-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500 dark:border-slate-500 dark:text-teal-400 dark:focus:ring-teal-500/30" {...therapistForm.register('canHomeService')} />
                       Servicio a domicilio
                     </label>
                     <label className="flex items-center gap-2 text-sm text-slate-700">
-                      <input type="checkbox" className="size-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500" {...therapistForm.register('approvalRequired')} />
+                      <input type="checkbox" className="size-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500 dark:border-slate-500 dark:text-teal-400 dark:focus:ring-teal-500/30" {...therapistForm.register('approvalRequired')} />
                       Requiere aprobación
                     </label>
                   </div>

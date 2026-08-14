@@ -14,6 +14,7 @@ spring:
       maximum-pool-size: 10
       minimum-idle: 2
       idle-timeout: 30000
+      leak-detection-threshold: 30000
       max-lifetime: 1800000
       connection-timeout: 30000
       transaction-isolation: TRANSACTION_READ_COMMITTED
@@ -63,6 +64,8 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
+  error:
+    include-stacktrace: never
 
 app:
   timezone: America/Mexico_City
@@ -83,9 +86,13 @@ app:
       exposed-headers:
         - Authorization
         - X-Trace-Id
+        - X-Page-Number
+        - X-Page-Size
+        - X-Total-Elements
+        - X-Total-Pages
       allow-credentials: true
     jwt:
-      access-token-expiration: 24h
+      access-token-expiration: 15m
       refresh-token-expiration: 2d
       access-public-key-path: classpath:keys/jwt-public.pem
       access-private-key-path: classpath:keys/jwt-private.pem
@@ -133,3 +140,5 @@ management:
   endpoint:
     health:
       show-details: when_authorized
+      probes:
+        enabled: true

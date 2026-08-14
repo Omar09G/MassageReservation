@@ -3,16 +3,17 @@ package com.massagereservation.backend.service.reservation;
 import com.massagereservation.backend.dto.request.ReservationCreateRequest;
 import com.massagereservation.backend.dto.request.ReservationStatusChangeRequest;
 import com.massagereservation.backend.dto.response.ReservationResponse;
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 public interface ReservationService {
 
   ReservationResponse createReservation(
       Long customerUserId, ReservationCreateRequest request, String traceId);
 
-  List<ReservationResponse> listForCustomer(Long customerUserId);
+  Page<ReservationResponse> listForCustomer(Long customerUserId, Pageable pageable);
 
-  List<ReservationResponse> listForTherapist(Long therapistUserId);
+  Page<ReservationResponse> listForTherapist(Long therapistUserId, Pageable pageable);
 
   ReservationResponse updateStatus(
       Long reservationId, Long actorUserId, ReservationStatusChangeRequest request, String traceId);

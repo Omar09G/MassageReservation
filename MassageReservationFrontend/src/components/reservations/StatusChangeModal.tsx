@@ -133,7 +133,7 @@ export function StatusChangeModal({
         <FormField label="Nuevo estado" htmlFor="statusCode" required error={errors.statusCode?.message}>
           <select
             id="statusCode"
-            className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-100"
+            className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm shadow-sm focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-100 dark:border-slate-400 dark:bg-slate-200 dark:text-slate-100 dark:focus:border-teal-400 dark:focus:ring-teal-500/20"
             {...register('statusCode')}
           >
             {options.map((option) => (
@@ -144,7 +144,7 @@ export function StatusChangeModal({
           </select>
         </FormField>
         {selected && (
-          <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
+          <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500 dark:bg-slate-300 dark:text-slate-700">
             {selected.description}
           </p>
         )}
