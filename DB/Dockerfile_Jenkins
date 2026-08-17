@@ -1,0 +1,28 @@
+# Utiliza la imagen oficial de Jenkins LTS basada en Debian
+FROM jenkins/jenkins:lts-jdk17
+
+# Cambiar temporalmente a root para instalar paquetes del sistema
+USER root
+
+# Instalamos git y el cliente de podman directamente desde los repositorios oficiales de Debian
+RUN apt-get update && apt-get install -y \
+    git \
+    podman \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+# Truco de compatibilidad: Enlazamos el comando 'docker' hacia 'podman' 
+# para que los plugins de Jenkins crean que usan Docker de forma transparente
+RUN ln -s /usr/bin/podman /usr/bin/docker
+
+# Regresar al usuario seguro 'jenkins'
+USER jenkins
+
+# Preinstalar plugins esenciales
+RUN jenkins-plugin-cli --plugins \
+    git \
+    workflow-aggregator \
+    docker-workflow \
+    configuration-as-code \
+    sonar \
+    greenballs

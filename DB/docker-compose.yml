@@ -416,6 +416,34 @@ services:
         max-size: "10m"
         max-file: "3"
 
+###Jenkins Subir todo el proyecto Back y Front
+  jenkins-master:
+    build:
+      context: .
+      dockerfile: Dockerfile_Jenkins
+    container_name: jenkins-master
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+      - "50000:50000"
+    environment:
+      - JENKINS_HOME=/var/jenkins_home
+      - DOCKER_HOST=unix:///var/run/docker.sock
+    volumes:
+      # El flag :Z le dice a SELinux en Fedora que permita el acceso al volumen de datos
+      - jenkins-data:/var/jenkins_home:Z
+      # Mapeo del socket de Podman usando la ruta exacta de Fedora
+      - /run/user/1000/podman/podman.sock:/var/run/docker.sock:Z
+    security_opt:
+      - label=disable # Vital en Fedora para evitar bloqueos de SELinux al interactuar con el socket
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 4096M
+  
+
+
 volumes:
   postgres_data:
   rabbitmq_data:
@@ -430,6 +458,8 @@ volumes:
   loki_data:
   tempo_data:
   grafana_data:
+  jenkins-data:
+  jenkins-docker-certs:
 
 networks:
   massage-reservation-network:
