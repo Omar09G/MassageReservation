@@ -1,0 +1,138 @@
+##===================================================================
+## MessageReservationDockerCompose.yml
+## Docker Compose para Frontend + Backend de MassageReservation
+## Optimizado para Podman rootless en Fedora / RHEL
+##
+## Uso con Podman (recomendado):
+##   podman compose -f MessageReservationDockerCompose.yml up -d
+##   podman compose -f MessageReservationDockerCompose.yml logs -f
+##   podman compose -f MessageReservationDockerCompose.yml down
+##
+## Uso con Docker (compatible):
+##   docker compose -f MessageReservationDockerCompose.yml up -d
+##
+## PRE-REQUISITO: Levantar primero la infra de BD:
+##   cd DB && podman compose up -d
+##
+## NOTAS Podman rootless (Fedora/RHEL):
+##   - :Z en volúmenes  → aplica contexto SELinux correcto para el contenedor
+##   - security_opt: label=disable → necesario para contenedores que acceden sockets o
+##     directorios del host sin restricciones de SELinux
+##   - userns_mode: keep-id → mapea el UID del host al contenedor (correcto acceso a ficheros)
+##   - driver: k8s-file → driver de logging nativo de Podman (Docker usa json-file)
+##   - localhost/ prefix → para imágenes construidas localmente sin registry externo
+##
+## Puertos host:
+##   Frontend → http://localhost:3000  (Nginx interno en :80)
+##   Backend  → http://localhost:8080  (Spring Boot)
+##===================================================================
+
+services:
+
+  # ── Frontend: React/Vite → Nginx estático ──────────────────────
+  frontend:
+    build:
+      context: ./MassageReservationFrontend
+      dockerfile: Dockerfile
+      # Variables inyectadas en el build de Vite (build-time, no en runtime)
+      args:
+        VITE_API_URL: /api/v1
+        VITE_APP_NAME: MassageReservation
+        VITE_APP_VERSION: "1.0.0"
+    # Prefijo localhost/ para imágenes construidas localmente en Podman
+    image: localhost/massagereservation/frontend:latest
+    container_name: ReservationFrontend
+    restart: unless-stopped
+    ports:
+      # Nginx sirve internamente en :80, expuesto en el host en :3000
+      - "3000:80"
+    # Variables de runtime para el contenedor Nginx
+    env_file:
+      - ./MassageReservationFrontend/.env
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - massage-reservation-network
+    # Podman rootless: deshabilitar etiquetado SELinux
+    security_opt:
+      - label=disable
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:80/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    # Driver de logging nativo de Podman
+    logging:
+      driver: k8s-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 128M
+        reservations:
+          memory: 64M
+
+  # ── Backend: Spring Boot 3.5 / Java 17 ──────────────────────────
+  backend:
+    build:
+      context: ./MassageReservationBackend
+      dockerfile: Dockerfile
+    # Prefijo localhost/ para imágenes construidas localmente en Podman
+    image: localhost/massagereservation/backend:latest
+    container_name: ReservationBackend
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    # Todas las variables de Spring Boot: DB, Redis, RabbitMQ, JWT, CORS
+    env_file:
+      - ./MassageReservationBackend/.env
+    # El backend se conecta a los servicios de infra (Postgres, MongoDB, Redis, RabbitMQ)
+    # que corren en la red externa creada por DB/docker-compose.yml.
+    # depends_on no aplica cross-compose, pero el healthcheck valida la conexión real.
+    networks:
+      - massage-reservation-network
+    # Podman rootless: deshabilitar etiquetado SELinux para JVM y ficheros
+    security_opt:
+      - label=disable
+    # keep-id: mapea el UID del host al contenedor para acceso correcto a ficheros
+    userns_mode: keep-id
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget -qO- http://localhost:8080/actuator/health | grep -q '\"status\":\"UP\"' || exit 1",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+    # Driver de logging nativo de Podman
+    logging:
+      driver: k8s-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 1024M
+        reservations:
+          memory: 512M
+
+# ── Red compartida con la infra de BD ────────────────────────────
+# La red 'massage-reservation-network' es creada por DB/docker-compose.yml.
+# external: true → podman-compose no intenta crearla ni destruirla.
+# Ambos compose files comparten el mismo segmento de red, permitiendo
+# que el Backend resuelva 'postgres', 'mongodb-primary', 'redis', etc.
+# IMPORTANTE: ejecutar siempre la infra de BD primero:
+#   cd DB && podman compose up -d
+networks:
+  massage-reservation-network:
+    external: true
+    name: massage-reservation-network

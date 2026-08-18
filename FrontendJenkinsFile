@@ -1,0 +1,205 @@
+// ===================================================================
+// FrontendJenkinsFile — MassageReservation Frontend CI/CD Pipeline
+// ===================================================================
+// Pre-requisitos en Jenkins:
+//   Credentials:
+//     - 'docker-registry-credentials' → Username+Password (Docker Hub/Registry)
+//   Tools instalados en el agente: docker, docker-compose, node (opcional)
+// ===================================================================
+
+pipeline {
+    agent any
+
+    // ── Variables de la pipeline ──────────────────────────────────
+    environment {
+        APP_NAME        = 'massagereservation/frontend'
+        IMAGE_TAG       = "${env.BUILD_NUMBER}"
+        IMAGE_LATEST    = "${APP_NAME}:latest"
+        IMAGE_VERSIONED = "${APP_NAME}:${IMAGE_TAG}"
+        DOCKER_BUILDKIT = '1'
+        COMPOSE_FILE    = 'MessageReservationDockerCompose.yml'
+        NODE_VERSION    = '22'
+        PNPM_VERSION    = '9'
+    }
+
+    options {
+        timeout(time: 30, unit: 'MINUTES')
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '10'))
+        timestamps()
+    }
+
+    stages {
+
+        // ── 1. Checkout ──────────────────────────────────────────
+        stage('Checkout') {
+            steps {
+                echo "📥 Clonando repositorio — Branch: ${env.GIT_BRANCH}"
+                checkout scm
+                script {
+                    env.GIT_COMMIT_SHORT = sh(
+                        script: "git rev-parse --short HEAD",
+                        returnStdout: true
+                    ).trim()
+                    echo "Commit: ${env.GIT_COMMIT_SHORT}"
+                }
+            }
+        }
+
+        // ── 2. Instalar dependencias ─────────────────────────────
+        stage('Install Dependencies') {
+            steps {
+                dir('MassageReservationFrontend') {
+                    echo "📦 Instalando dependencias con pnpm..."
+                    sh 'corepack enable && pnpm install --frozen-lockfile'
+                    sh 'pnpm --version'
+                }
+            }
+        }
+
+        // ── 3. TypeScript check ──────────────────────────────────
+        stage('Typecheck') {
+            steps {
+                dir('MassageReservationFrontend') {
+                    echo "🔷 Verificando tipos TypeScript..."
+                    sh 'pnpm typecheck'
+                }
+            }
+        }
+
+        // ── 4. Lint (ESLint) ─────────────────────────────────────
+        stage('Lint') {
+            steps {
+                dir('MassageReservationFrontend') {
+                    echo "🔍 Analizando código con ESLint..."
+                    sh 'pnpm lint'
+                }
+            }
+        }
+
+        // ── 5. Tests unitarios (Vitest) ──────────────────────────
+        stage('Unit Tests') {
+            steps {
+                dir('MassageReservationFrontend') {
+                    echo "🧪 Ejecutando tests unitarios con Vitest..."
+                    sh 'pnpm test:coverage'
+                }
+            }
+            post {
+                always {
+                    dir('MassageReservationFrontend') {
+                        // Publicar reporte de cobertura si existe
+                        publishHTML(target: [
+                            allowMissing: true,
+                            alwaysLinkToLastBuild: false,
+                            keepAll: true,
+                            reportDir: 'coverage',
+                            reportFiles: 'index.html',
+                            reportName: 'Frontend Coverage Report'
+                        ])
+                    }
+                }
+            }
+        }
+
+        // ── 6. Build producción (Vite) ───────────────────────────
+        stage('Build') {
+            steps {
+                dir('MassageReservationFrontend') {
+                    echo "🏗️ Generando build de producción con Vite..."
+                    sh 'pnpm build'
+                    sh 'ls -lh dist/'
+                }
+            }
+        }
+
+        // ── 7. Build Docker Image ────────────────────────────────
+        stage('Build Docker Image') {
+            steps {
+                echo "🐳 Construyendo imagen Docker multi-stage del Frontend..."
+                sh """
+                    DOCKER_BUILDKIT=1 docker build \
+                        -f Dockerfile_Frontend \
+                        -t ${IMAGE_VERSIONED} \
+                        -t ${IMAGE_LATEST} \
+                        --build-arg VITE_API_URL=/api/v1 \
+                        --build-arg VITE_APP_VERSION=${env.BUILD_NUMBER} \
+                        --label "build.number=${env.BUILD_NUMBER}" \
+                        --label "git.commit=${env.GIT_COMMIT_SHORT}" \
+                        --label "build.date=\$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+                        ./MassageReservationFrontend
+                """
+                sh "docker images ${APP_NAME}"
+            }
+        }
+
+        // ── 8. Push al Registry ──────────────────────────────────
+        stage('Push to Registry') {
+            when {
+                anyOf {
+                    branch 'main'
+                    branch 'master'
+                    branch 'release/*'
+                }
+            }
+            steps {
+                echo "🚀 Subiendo imagen al Registry Docker..."
+                withCredentials([usernamePassword(
+                    credentialsId: 'docker-registry-credentials',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_PASS'
+                )]) {
+                    sh 'echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin'
+                    sh "docker push ${IMAGE_VERSIONED}"
+                    sh "docker push ${IMAGE_LATEST}"
+                    sh "docker logout"
+                }
+            }
+        }
+
+        // ── 9. Deploy (solo main/master) ─────────────────────────
+        stage('Deploy') {
+            when {
+                anyOf { branch 'main'; branch 'master' }
+            }
+            steps {
+                echo "🚢 Desplegando Frontend con Docker Compose..."
+                sh """
+                    docker compose -f ${COMPOSE_FILE} \
+                        up -d --build --force-recreate frontend
+                """
+                echo "⏳ Esperando healthcheck del Frontend..."
+                sh """
+                    timeout 60 bash -c '
+                        until docker inspect --format="{{.State.Health.Status}}" ReservationFrontend | grep -q healthy; do
+                            echo "Esperando que Frontend sea healthy...";
+                            sleep 5;
+                        done
+                    '
+                """
+                echo "✅ Frontend desplegado — http://localhost:3000"
+            }
+        }
+    }
+
+    // ── Post-pipeline ─────────────────────────────────────────────
+    post {
+        always {
+            echo "🧹 Limpiando workspace y recursos Docker..."
+            sh 'docker image prune -f || true'
+            dir('MassageReservationFrontend') {
+                sh 'rm -rf node_modules/.cache || true'
+            }
+        }
+        success {
+            echo "✅ Pipeline Frontend completada exitosamente — Build #${env.BUILD_NUMBER} | Commit: ${env.GIT_COMMIT_SHORT}"
+        }
+        failure {
+            echo "❌ Pipeline Frontend FALLÓ — Build #${env.BUILD_NUMBER}"
+            echo "📋 Revisar logs en: ${env.BUILD_URL}console"
+        }
+        unstable {
+            echo "⚠️ Pipeline Frontend INESTABLE — Tests con warnings o cobertura baja"
+        }
+    }
+}

@@ -1,0 +1,19 @@
+###Variables de ambiente para BACKEND
+# Referencia para CI/CD y desarrollo local
+# El docker compose usa: MassageReservationBackend/.env
+# ──────────────────────────────────────────
+SERVER_PORT=8080
+SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/massage_reservation
+SPRING_DATASOURCE_USERNAME=postgres
+SPRING_DATASOURCE_PASSWORD=postgres
+SPRING_DATA_MONGODB_URI=mongodb://reservation:reservation_secret_2026@localhost:27017/?authSource=admin&replicaSet=rs0
+SPRING_DATA_MONGODB_DATABASE=massage_reservation
+SPRING_DATA_REDIS_HOST=localhost
+SPRING_DATA_REDIS_PORT=6379
+SPRING_RABBITMQ_HOST=localhost
+SPRING_RABBITMQ_PORT=5672
+SPRING_RABBITMQ_USERNAME=reservation
+SPRING_RABBITMQ_PASSWORD=reservation
+JWT_SECRET=bXlTZWNyZXRLZXlGb3JNYXNzYWdlUmVzZXJ2YXRpb25BcHBsaWNhdGlvbjIwMjY=
+CORS_ALLOWED_ORIGINS=http://localhost:3000
+SPRING_PROFILES_ACTIVE=local

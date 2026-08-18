@@ -1,0 +1,191 @@
+// ===================================================================
+// BackendJenkinsfile — MassageReservation Backend CI/CD Pipeline
+// ===================================================================
+// Pre-requisitos en Jenkins:
+//   Credentials:
+//     - 'docker-registry-credentials' → Username+Password (Docker Hub/Registry)
+//     - 'massage-db-env'              → Secret File (.env con vars de infra)
+//   Tools instalados en el agente: docker, docker-compose, curl
+// ===================================================================
+
+pipeline {
+    agent any
+
+    // ── Variables de la pipeline ──────────────────────────────────
+    environment {
+        APP_NAME        = 'massagereservation/backend'
+        IMAGE_TAG       = "${env.BUILD_NUMBER}"
+        IMAGE_LATEST    = "${APP_NAME}:latest"
+        IMAGE_VERSIONED = "${APP_NAME}:${IMAGE_TAG}"
+        REGISTRY        = credentials('docker-registry-credentials')
+        DOCKER_BUILDKIT = '1'
+        COMPOSE_FILE    = 'MessageReservationDockerCompose.yml'
+        WORKSPACE_ROOT  = "${env.WORKSPACE}"
+    }
+
+    options {
+        timeout(time: 45, unit: 'MINUTES')
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '10'))
+        timestamps()
+    }
+
+    stages {
+
+        // ── 1. Checkout ──────────────────────────────────────────
+        stage('Checkout') {
+            steps {
+                echo "📥 Clonando repositorio — Branch: ${env.GIT_BRANCH}"
+                checkout scm
+                script {
+                    env.GIT_COMMIT_SHORT = sh(
+                        script: "git rev-parse --short HEAD",
+                        returnStdout: true
+                    ).trim()
+                    echo "Commit: ${env.GIT_COMMIT_SHORT}"
+                }
+            }
+        }
+
+        // ── 2. Validación de código (Spotless) ───────────────────
+        stage('Code Quality') {
+            steps {
+                dir('MassageReservationBackend') {
+                    echo "🔍 Verificando formato de código con Spotless..."
+                    sh './gradlew spotlessCheck --no-daemon'
+                }
+            }
+        }
+
+        // ── 3. Compilar ──────────────────────────────────────────
+        stage('Compile') {
+            steps {
+                dir('MassageReservationBackend') {
+                    echo "🔨 Compilando proyecto..."
+                    sh './gradlew compileJava compileTestJava --no-daemon -x spotlessApply'
+                }
+            }
+        }
+
+        // ── 4. Tests + Cobertura JaCoCo ──────────────────────────
+        stage('Test & Coverage') {
+            steps {
+                dir('MassageReservationBackend') {
+                    echo "🧪 Ejecutando tests unitarios + análisis de cobertura..."
+                    sh './gradlew test jacocoTestReport jacocoTestCoverageVerification --no-daemon'
+                }
+            }
+            post {
+                always {
+                    dir('MassageReservationBackend') {
+                        junit(
+                            testResults: 'build/test-results/test/*.xml',
+                            allowEmptyResults: false
+                        )
+                        jacoco(
+                            execPattern: 'build/jacoco/*.exec',
+                            classPattern: 'build/classes/java/main',
+                            sourcePattern: 'src/main/java',
+                            exclusionPattern: '**/dto/**,**/entity/**,**/enums/**,**/mapper/**,**/config/**'
+                        )
+                    }
+                }
+            }
+        }
+
+        // ── 5. Build JAR ─────────────────────────────────────────
+        stage('Build JAR') {
+            steps {
+                dir('MassageReservationBackend') {
+                    echo "📦 Generando JAR ejecutable..."
+                    sh './gradlew bootJar --no-daemon -x test -x spotlessApply'
+                    sh 'ls -lh build/libs/'
+                }
+            }
+        }
+
+        // ── 6. Build Docker Image ────────────────────────────────
+        stage('Build Docker Image') {
+            steps {
+                echo "🐳 Construyendo imagen Docker multi-stage del Backend..."
+                sh """
+                    DOCKER_BUILDKIT=1 docker build \
+                        -f Dockerfile_Backend \
+                        -t ${IMAGE_VERSIONED} \
+                        -t ${IMAGE_LATEST} \
+                        --label "build.number=${env.BUILD_NUMBER}" \
+                        --label "git.commit=${env.GIT_COMMIT_SHORT}" \
+                        --label "build.date=\$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+                        ./MassageReservationBackend
+                """
+                sh "docker images ${APP_NAME}"
+            }
+        }
+
+        // ── 7. Push al Registry ──────────────────────────────────
+        stage('Push to Registry') {
+            when {
+                anyOf {
+                    branch 'main'
+                    branch 'master'
+                    branch 'release/*'
+                }
+            }
+            steps {
+                echo "🚀 Subiendo imagen al Registry Docker..."
+                withCredentials([usernamePassword(
+                    credentialsId: 'docker-registry-credentials',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_PASS'
+                )]) {
+                    sh 'echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin'
+                    sh "docker push ${IMAGE_VERSIONED}"
+                    sh "docker push ${IMAGE_LATEST}"
+                    sh "docker logout"
+                }
+            }
+        }
+
+        // ── 8. Deploy (solo main/master) ─────────────────────────
+        stage('Deploy') {
+            when {
+                anyOf { branch 'main'; branch 'master' }
+            }
+            steps {
+                echo "🚢 Desplegando Backend con Docker Compose..."
+                sh """
+                    docker compose -f ${COMPOSE_FILE} \
+                        up -d --build --force-recreate backend
+                """
+                echo "⏳ Esperando healthcheck del Backend..."
+                sh """
+                    timeout 120 bash -c '
+                        until docker inspect --format="{{.State.Health.Status}}" ReservationBackend | grep -q healthy; do
+                            echo "Esperando que Backend sea healthy...";
+                            sleep 10;
+                        done
+                    '
+                """
+                echo "✅ Backend desplegado correctamente"
+            }
+        }
+    }
+
+    // ── Post-pipeline ─────────────────────────────────────────────
+    post {
+        always {
+            echo "🧹 Limpiando imágenes Docker dangling..."
+            sh 'docker image prune -f || true'
+        }
+        success {
+            echo "✅ Pipeline Backend completada exitosamente — Build #${env.BUILD_NUMBER} | Commit: ${env.GIT_COMMIT_SHORT}"
+        }
+        failure {
+            echo "❌ Pipeline Backend FALLÓ — Build #${env.BUILD_NUMBER}"
+            echo "📋 Revisar logs en: ${env.BUILD_URL}console"
+        }
+        unstable {
+            echo "⚠️ Pipeline Backend INESTABLE — Cobertura insuficiente o tests con warnings"
+        }
+    }
+}

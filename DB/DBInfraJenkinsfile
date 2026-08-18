@@ -1,0 +1,322 @@
+// ===================================================================
+// DBInfraJenkinsfile — MassageReservation Infra CI/CD Pipeline
+// ===================================================================
+// Pipeline para levantar y gestionar toda la infraestructura de BD:
+//   - PostgreSQL 16
+//   - MongoDB 7 (Replica Set: primary + secondary + arbiter)
+//   - Redis 7
+//   - RabbitMQ 3.13
+//   - Jenkins (CI/CD)
+//   - Observabilidad: Prometheus, Grafana, Loki, Tempo (perfil tools)
+//
+// Pre-requisitos en Jenkins:
+//   Credentials:
+//     - 'massage-infra-env' → Secret File (DB/.env con vars de infra)
+//   Herramientas en el agente: docker / podman, docker-compose / podman-compose
+// ===================================================================
+
+pipeline {
+    agent any
+
+    // ── Parámetros configurables por ejecución ────────────────────
+    parameters {
+        booleanParam(
+            name: 'INCLUDE_TOOLS',
+            defaultValue: false,
+            description: 'Incluir servicios de observabilidad (Prometheus, Grafana, Loki, Tempo, Redis Commander, Mongo Express)?'
+        )
+        booleanParam(
+            name: 'FORCE_RECREATE',
+            defaultValue: false,
+            description: 'Forzar recreación de todos los contenedores (útil para aplicar cambios de configuración)'
+        )
+        booleanParam(
+            name: 'PULL_IMAGES',
+            defaultValue: true,
+            description: 'Descargar versiones más recientes de las imágenes antes de iniciar'
+        )
+        choice(
+            name: 'ACTION',
+            choices: ['UP', 'DOWN', 'RESTART', 'STATUS'],
+            description: 'Acción a realizar sobre la infraestructura'
+        )
+    }
+
+    environment {
+        COMPOSE_FILE_PATH = 'DB/docker-compose.yml'
+        COMPOSE_PROJECT   = 'massage-reservation-infra'
+        // Comando base compatible con Docker y Podman
+        COMPOSE_CMD       = 'docker compose'
+    }
+
+    options {
+        timeout(time: 20, unit: 'MINUTES')
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '15'))
+        timestamps()
+    }
+
+    stages {
+
+        // ── 1. Checkout ──────────────────────────────────────────
+        stage('Checkout') {
+            steps {
+                echo "📥 Clonando repositorio..."
+                checkout scm
+                script {
+                    env.GIT_COMMIT_SHORT = sh(
+                        script: "git rev-parse --short HEAD",
+                        returnStdout: true
+                    ).trim()
+                    echo "Commit: ${env.GIT_COMMIT_SHORT} | Acción: ${params.ACTION}"
+                }
+            }
+        }
+
+        // ── 2. Configurar variables de entorno ───────────────────
+        stage('Configure Environment') {
+            steps {
+                echo "⚙️ Configurando variables de entorno de la infra..."
+                withCredentials([file(credentialsId: 'massage-infra-env', variable: 'INFRA_ENV_FILE')]) {
+                    sh 'cp "$INFRA_ENV_FILE" DB/.env'
+                    sh 'echo "Archivo .env copiado correctamente"'
+                    // Verificar que el archivo tiene las variables requeridas
+                    sh '''
+                        required_vars="POSTGRES_USER POSTGRES_PASSWORD MONGO_USER MONGO_PASSWORD RABBITMQ_USER RABBITMQ_PASSWORD"
+                        for var in $required_vars; do
+                            if ! grep -q "^$var=" DB/.env; then
+                                echo "ERROR: Variable $var no encontrada en .env"
+                                exit 1
+                            fi
+                        done
+                        echo "✅ Todas las variables requeridas presentes"
+                    '''
+                }
+            }
+        }
+
+        // ── 3. Validar archivos de configuración ─────────────────
+        stage('Validate Config') {
+            steps {
+                echo "🔍 Validando docker-compose.yml..."
+                sh """
+                    ${COMPOSE_CMD} \
+                        -f ${COMPOSE_FILE_PATH} \
+                        --project-name ${COMPOSE_PROJECT} \
+                        config --quiet
+                """
+                echo "✅ Configuración válida"
+
+                // Verificar archivos requeridos por MongoDB
+                sh '''
+                    if [ ! -f DB/mongo/mongo-keyfile ]; then
+                        echo "⚠️ WARNING: DB/mongo/mongo-keyfile no existe."
+                        echo "Generando keyfile de MongoDB..."
+                        openssl rand -base64 756 > DB/mongo/mongo-keyfile
+                        chmod 400 DB/mongo/mongo-keyfile
+                        echo "✅ Keyfile generado"
+                    else
+                        echo "✅ mongo-keyfile existe"
+                        chmod 400 DB/mongo/mongo-keyfile
+                    fi
+                '''
+            }
+        }
+
+        // ── 4. Pull de imágenes ──────────────────────────────────
+        stage('Pull Images') {
+            when {
+                allOf {
+                    expression { params.PULL_IMAGES == true }
+                    expression { params.ACTION == 'UP' || params.ACTION == 'RESTART' }
+                }
+            }
+            steps {
+                echo "⬇️ Descargando imágenes actualizadas..."
+                script {
+                    def profileArgs = params.INCLUDE_TOOLS ? '--profile tools' : ''
+                    sh """
+                        ${COMPOSE_CMD} \
+                            -f ${COMPOSE_FILE_PATH} \
+                            --project-name ${COMPOSE_PROJECT} \
+                            ${profileArgs} \
+                            pull --ignore-pull-failures || true
+                    """
+                }
+            }
+        }
+
+        // ── 5. Acción principal ──────────────────────────────────
+        stage('Execute Action') {
+            steps {
+                script {
+                    def profileArgs = params.INCLUDE_TOOLS ? '--profile tools' : ''
+                    def forceArg   = params.FORCE_RECREATE  ? '--force-recreate' : ''
+
+                    switch(params.ACTION) {
+                        case 'UP':
+                            echo "🚀 Levantando servicios de infraestructura..."
+                            sh """
+                                ${COMPOSE_CMD} \
+                                    -f ${COMPOSE_FILE_PATH} \
+                                    --project-name ${COMPOSE_PROJECT} \
+                                    ${profileArgs} \
+                                    up -d ${forceArg} \
+                                    --remove-orphans
+                            """
+                            break
+
+                        case 'DOWN':
+                            echo "🛑 Deteniendo servicios de infraestructura..."
+                            sh """
+                                ${COMPOSE_CMD} \
+                                    -f ${COMPOSE_FILE_PATH} \
+                                    --project-name ${COMPOSE_PROJECT} \
+                                    down --remove-orphans
+                            """
+                            break
+
+                        case 'RESTART':
+                            echo "🔄 Reiniciando servicios de infraestructura..."
+                            sh """
+                                ${COMPOSE_CMD} \
+                                    -f ${COMPOSE_FILE_PATH} \
+                                    --project-name ${COMPOSE_PROJECT} \
+                                    ${profileArgs} \
+                                    restart
+                            """
+                            break
+
+                        case 'STATUS':
+                            echo "📊 Estado de los servicios:"
+                            sh """
+                                ${COMPOSE_CMD} \
+                                    -f ${COMPOSE_FILE_PATH} \
+                                    --project-name ${COMPOSE_PROJECT} \
+                                    ps
+                            """
+                            break
+                    }
+                }
+            }
+        }
+
+        // ── 6. Verificar estado de salud ─────────────────────────
+        stage('Health Verification') {
+            when {
+                expression { params.ACTION == 'UP' || params.ACTION == 'RESTART' }
+            }
+            steps {
+                echo "🏥 Verificando estado de salud de los servicios..."
+
+                // PostgreSQL
+                sh """
+                    echo "Verificando PostgreSQL..."
+                    timeout 60 bash -c '
+                        until docker inspect --format="{{.State.Health.Status}}" massage-reservation-postgres 2>/dev/null | grep -q healthy; do
+                            echo "  ⏳ PostgreSQL iniciando...";
+                            sleep 5;
+                        done
+                        echo "  ✅ PostgreSQL: healthy"
+                    ' || echo "  ⚠️ PostgreSQL no alcanzó estado healthy (puede estar iniciando)"
+                """
+
+                // RabbitMQ
+                sh """
+                    echo "Verificando RabbitMQ..."
+                    timeout 90 bash -c '
+                        until docker inspect --format="{{.State.Health.Status}}" reservation-rabbitmq 2>/dev/null | grep -q healthy; do
+                            echo "  ⏳ RabbitMQ iniciando...";
+                            sleep 10;
+                        done
+                        echo "  ✅ RabbitMQ: healthy"
+                    ' || echo "  ⚠️ RabbitMQ no alcanzó estado healthy (puede estar iniciando)"
+                """
+
+                // Redis
+                sh """
+                    echo "Verificando Redis..."
+                    timeout 60 bash -c '
+                        until docker inspect --format="{{.State.Health.Status}}" reservation-redis 2>/dev/null | grep -q healthy; do
+                            echo "  ⏳ Redis iniciando...";
+                            sleep 5;
+                        done
+                        echo "  ✅ Redis: healthy"
+                    ' || echo "  ⚠️ Redis no alcanzó estado healthy"
+                """
+
+                // MongoDB Primary
+                sh """
+                    echo "Verificando MongoDB Primary..."
+                    timeout 90 bash -c '
+                        until docker inspect --format="{{.State.Health.Status}}" reservation-mongo-primary 2>/dev/null | grep -q healthy; do
+                            echo "  ⏳ MongoDB iniciando...";
+                            sleep 10;
+                        done
+                        echo "  ✅ MongoDB Primary: healthy"
+                    ' || echo "  ⚠️ MongoDB no alcanzó estado healthy (replica set puede tardar)"
+                """
+
+                // Reporte final
+                echo "📋 Estado final de todos los servicios:"
+                sh """
+                    ${COMPOSE_CMD} \
+                        -f ${COMPOSE_FILE_PATH} \
+                        --project-name ${COMPOSE_PROJECT} \
+                        ps
+                """
+            }
+        }
+
+        // ── 7. Resumen de acceso ──────────────────────────────────
+        stage('Access Summary') {
+            when {
+                expression { params.ACTION == 'UP' || params.ACTION == 'RESTART' }
+            }
+            steps {
+                script {
+                    echo """
+╔══════════════════════════════════════════════════════╗
+║         INFRAESTRUCTURA LEVANTADA — ACCESOS          ║
+╠══════════════════════════════════════════════════════╣
+║  PostgreSQL    → localhost:5432                      ║
+║  MongoDB       → localhost:27017                     ║
+║  Redis         → localhost:6379                      ║
+║  RabbitMQ AMQP → localhost:5672                      ║
+║  RabbitMQ UI   → http://localhost:15672              ║
+║  Jenkins       → http://localhost:8088               ║
+${params.INCLUDE_TOOLS ? '║  Prometheus    → http://localhost:9090               ║\n║  Grafana       → http://localhost:3001               ║\n║  Mongo Express → http://localhost:8082               ║\n║  Redis Cmdr    → http://localhost:8086               ║' : '║  (perfil tools no activado)                          ║'}
+╚══════════════════════════════════════════════════════╝
+                    """
+                }
+            }
+        }
+    }
+
+    // ── Post-pipeline ─────────────────────────────────────────────
+    post {
+        always {
+            echo "🧹 Limpiando archivos temporales..."
+            sh 'rm -f DB/.env || true'
+        }
+        success {
+            echo "✅ Pipeline de Infra completada — Acción: ${params.ACTION} | Build #${env.BUILD_NUMBER}"
+        }
+        failure {
+            echo "❌ Pipeline de Infra FALLÓ — Acción: ${params.ACTION} | Build #${env.BUILD_NUMBER}"
+            echo "📋 Revisar logs en: ${env.BUILD_URL}console"
+            sh """
+                echo "--- Estado de contenedores al fallar ---"
+                ${COMPOSE_CMD} \
+                    -f ${COMPOSE_FILE_PATH} \
+                    --project-name ${COMPOSE_PROJECT} \
+                    ps || true
+                echo "--- Logs de errores recientes ---"
+                ${COMPOSE_CMD} \
+                    -f ${COMPOSE_FILE_PATH} \
+                    --project-name ${COMPOSE_PROJECT} \
+                    logs --tail=50 || true
+            """
+        }
+    }
+}

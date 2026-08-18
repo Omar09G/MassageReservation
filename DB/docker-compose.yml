@@ -1,14 +1,34 @@
-# Infraestructura local para Massage Reservation
-# Uso con Podman:
-#   cd DB
-#   podman compose up -d
-#   podman compose --profile tools up -d   # incluye Redis Commander, Mongo Express y observabilidad (Prometheus/Loki/Tempo/Grafana)
+# =============================================================
+# DB/docker-compose.yml — Infraestructura local para MassageReservation
+# Optimizado para Podman rootless en Fedora / RHEL
+# =============================================================
 #
-# En Fedora/rootless Podman, :Z en volumenes aplica contexto SELinux correcto.
+# Uso con Podman (recomendado):
+#   cd DB
+#   podman compose up -d                           # Servicios base
+#   podman compose --profile tools up -d           # + Observabilidad + UIs
+#
+# Uso con Docker (compatible):
+#   cd DB
+#   docker compose up -d
+#   docker compose --profile tools up -d
+#
+# NOTAS Podman rootless (Fedora/RHEL):
+#   :Z en volúmenes     → contexto SELinux correcto (svirt_sandbox_file_t)
+#   security_opt: label=disable → para contenedores que necesitan acceder
+#                                 a sockets o paths del host sin restricciones SELinux
+#   userns_mode: keep-id → mapea UID del host al contenedor (acceso a ficheros)
+#   driver: k8s-file    → driver de logging nativo de Podman
+#   XDG_RUNTIME_DIR     → ruta del socket de Podman (~/.local/share en rootless)
+#
+# Variables de entorno: DB/.env
+#   cp .env.example .env  # (si existe ejemplo) y ajustar valores
+
+
 
 services:
   postgres:
-    image: postgres:16-alpine
+    image: docker.io/library/postgres:16-alpine
     container_name: massage-reservation-postgres
     restart: unless-stopped
     environment:
@@ -21,9 +41,13 @@ services:
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      # :Z → aplica contexto SELinux svirt_sandbox_file_t (rootless Podman / Fedora)
+      - postgres_data:/var/lib/postgresql/data:Z
       - ./00_create_database_postgresql.sql:/docker-entrypoint-initdb.d/00_create_database_postgresql.sql:ro,Z
       - ./01_schema_postgresql.sql:/docker-entrypoint-initdb.d/01_schema_postgresql.sql:ro,Z
+    # Podman rootless: SELinux
+    security_opt:
+      - label=disable
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres} -d $${POSTGRES_BOOTSTRAP_DB:-postgres}"]
       interval: 10s
@@ -104,7 +128,10 @@ services:
     ports:
       - "${REDIS_PORT:-6379}:6379"
     volumes:
-      - redis_data:/data
+      - redis_data:/data:Z
+    # Podman rootless: SELinux
+    security_opt:
+      - label=disable
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -134,12 +161,14 @@ services:
     networks:
       - massage-reservation-network
     volumes:
-      - redis_commander_data:/data
+      - redis_commander_data:/data:Z
+    security_opt:
+      - label=disable
     profiles:
       - tools
 
   mongodb-primary:
-    image: mongo:7.0
+    image: docker.io/library/mongo:7.0
     container_name: reservation-mongo-primary
     # Corregimos el permiso del keyfile en caliente y luego delegamos en el
     # entrypoint oficial: crea el usuario root (MONGO_INITDB_ROOT_*) y ejecuta
@@ -158,13 +187,16 @@ services:
     ports:
       - "27017:27017"
     volumes:
-      - mongo_primary_data:/data/db
-      - mongo_primary_config:/data/configdb
+      - mongo_primary_data:/data/db:Z
+      - mongo_primary_config:/data/configdb:Z
       # Montamos el archivo físico del host en una ruta temporal diferente
       - ./mongo/mongo-keyfile:/etc/mongo-keyfile-host:ro,Z
       # OJO: NO montar init-replica.js aqui. El entrypoint oficial arranca un
       # mongod temporal SIN --replSet para ejecutar initdb y rs.initiate() falla.
       # El replica set se inicializa desde el servicio "mongodb-init" (abajo).
+    # Podman rootless: MongoDB necesita acceso a ficheros y sockets internos
+    security_opt:
+      - label=disable
     healthcheck:
       test: ["CMD-SHELL", "mongosh --quiet -u reservation -p reservation_secret_2026 --authenticationDatabase admin --eval 'db.runCommand({ping:1}).ok' | grep -q 1"]
       interval: 10s
@@ -175,7 +207,7 @@ services:
       - massage-reservation-network
 
   mongodb-secondary:
-    image: mongo:7.0
+    image: docker.io/library/mongo:7.0
     container_name: reservation-mongo-secondary
     entrypoint: [ "sh", "-c" ]
     command:
@@ -187,8 +219,10 @@ services:
     environment:
       TZ: America/Mexico_City
     volumes:
-      - mongo_secondary_data:/data/db
+      - mongo_secondary_data:/data/db:Z
       - ./mongo/mongo-keyfile:/etc/mongo-keyfile-host:ro,Z
+    security_opt:
+      - label=disable
     depends_on:
       mongodb-primary:
         condition: service_healthy
@@ -196,7 +230,7 @@ services:
       - massage-reservation-network
 
   mongodb-arbiter:
-    image: mongo:7.0
+    image: docker.io/library/mongo:7.0
     container_name: reservation-mongo-arbiter
     entrypoint: [ "sh", "-c" ]
     command:
@@ -209,6 +243,8 @@ services:
       TZ: America/Mexico_City
     volumes:
       - ./mongo/mongo-keyfile:/etc/mongo-keyfile-host:ro,Z
+    security_opt:
+      - label=disable
     depends_on:
       mongodb-primary:
         condition: service_healthy
@@ -216,12 +252,14 @@ services:
       - massage-reservation-network
 
   mongodb-init:
-    image: mongo:7.0
+    image: docker.io/library/mongo:7.0
     container_name: reservation-mongo-init
     restart: "no"
     entrypoint: [ "/bin/bash", "/init-replica.sh" ]
     volumes:
       - ./mongo/init-replica.sh:/init-replica.sh:ro,Z
+    security_opt:
+      - label=disable
     depends_on:
       mongodb-primary:
         condition: service_healthy
@@ -250,14 +288,16 @@ services:
       - massage-reservation-network
 
   mongo-backup:
-    image: mongo:7.0
+    image: docker.io/library/mongo:7.0
     container_name: reservation-mongo-backup
     environment:
       TZ: America/Mexico_City
     volumes:
-      - mongo_backups:/backups
+      - mongo_backups:/backups:Z
       - ./mongo/mongo-keyfile:/etc/mongo-keyfile:ro,Z
       - ./mongo/backup.sh:/backup.sh:ro,Z
+    security_opt:
+      - label=disable
     entrypoint: [ "/bin/bash", "/backup.sh" ]
     depends_on:
       mongodb-primary:
@@ -416,7 +456,8 @@ services:
         max-size: "10m"
         max-file: "3"
 
-###Jenkins Subir todo el proyecto Back y Front
+  ###Jenkins — CI/CD para Back y Front
+  # NOTA: Puerto host 8088 → evita conflicto con el Backend Spring Boot en :8080
   jenkins-master:
     build:
       context: .
@@ -424,24 +465,43 @@ services:
     container_name: jenkins-master
     restart: unless-stopped
     ports:
-      - "8080:8080"
-      - "50000:50000"
+      # Host 8088 → evita conflicto con Backend Spring Boot (:8080)
+      - "${JENKINS_HOST_PORT:-8088}:8080"
+      - "${JENKINS_AGENT_PORT:-50000}:50000"
+    env_file:
+      - .env
     environment:
       - JENKINS_HOME=/var/jenkins_home
+      # Podman socket expuesto como docker.sock para compatibilidad con plugins Jenkins
+      # XDG_RUNTIME_DIR apunta al socket de Podman rootless del usuario actual
       - DOCKER_HOST=unix:///var/run/docker.sock
     volumes:
-      # El flag :Z le dice a SELinux en Fedora que permita el acceso al volumen de datos
-      - jenkins-data:/var/jenkins_home:Z
-      # Mapeo del socket de Podman usando la ruta exacta de Fedora
-      - /run/user/1000/podman/podman.sock:/var/run/docker.sock:Z
+      # :Z → contexto SELinux correcto en Fedora para acceso al volumen de datos
+      #- jenkins-data:/var/jenkins_home:Z
+      - ./jenkins_data:/var/jenkins_home:Z
+      # Socket de Podman rootless mapeado como docker.sock para plugins de Jenkins
+      # XDG_RUNTIME_DIR = /run/user/$(id -u) en Fedora rootless
+      - ${XDG_RUNTIME_DIR:-/run/user/1000}/podman/podman.sock:/var/run/docker.sock:Z
+    # Vital en Fedora: deshabilitar SELinux para acceso al socket de Podman
     security_opt:
-      - label=disable # Vital en Fedora para evitar bloqueos de SELinux al interactuar con el socket
+      - label=disable
+    # Podman rootless: keep-id para acceso correcto al home de Jenkins
+    userns_mode: keep-id
+    user : "${UID:-1000}:${GID:-1000}"
+    networks:
+      - massage-reservation-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8088/login || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
     deploy:
       resources:
         limits:
           cpus: '2.0'
           memory: 4096M
-  
+
 
 
 volumes:
@@ -463,4 +523,5 @@ volumes:
 
 networks:
   massage-reservation-network:
+    name: massage-reservation-network
     driver: bridge

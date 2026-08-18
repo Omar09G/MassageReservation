@@ -121,16 +121,9 @@ app:
 
 logging:
   level:
-    root: INFO
-    com.gago.personabalance: DEBUG
-    org.springframework.web: DEBUG
-    org.springframework.security: DEBUG
-    org.springframework.transaction: DEBUG
-    org.hibernate.SQL: DEBUG
-    org.hibernate.orm.jdbc.bind: TRACE
-    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
-    com.zaxxer.hikari: INFO
-    com.zaxxer.hikari.HikariConfig: DEBUG
+    root: WARN
+    com.massagereservation.backend: INFO
+    org.springframework.security: WARN
 
 management:
   endpoints:

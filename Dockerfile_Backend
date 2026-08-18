@@ -1,0 +1,64 @@
+# =============================================================
+# Dockerfile_Backend — MassageReservation
+# Multi-stage: Build con Gradle → Runtime JRE mínimo
+# Context: ./MassageReservationBackend
+# =============================================================
+
+# ── Stage 1: Build ────────────────────────────────────────────
+FROM eclipse-temurin:17-jdk-alpine AS build
+
+WORKDIR /workspace
+
+# Copiar primero los archivos de configuración de Gradle para aprovechar
+# el cache de capas Docker (solo se invalida si cambia build.gradle o gradle/)
+COPY gradlew gradlew.bat settings.gradle build.gradle ./
+COPY gradle/ gradle/
+
+# Descargar dependencias antes de copiar el código fuente (cache eficiente).
+# El Gradle Version Catalog (gradle/libs.versions.toml) ya está disponible
+# gracias al COPY gradle/ gradle/ anterior.
+RUN chmod +x gradlew && ./gradlew dependencies --no-daemon --quiet || true
+
+# Copiar el código fuente y construir el JAR ejecutable
+COPY src/ src/
+RUN ./gradlew bootJar --no-daemon -x test -x spotlessApply \
+    && ls -lh build/libs/
+
+# ── Stage 2: Runtime ──────────────────────────────────────────
+# eclipse-temurin:17-jre-alpine = imagen Alpine mínima con JRE (sin JDK)
+FROM eclipse-temurin:17-jre-alpine AS runtime
+
+# Instalar wget para el healthcheck (Alpine no lo incluye por defecto)
+# --no-cache evita almacenar el índice del repositorio → imagen más pequeña
+RUN apk add --no-cache wget
+
+# Crear usuario no-root para seguridad
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+
+WORKDIR /app
+
+# Copiar únicamente el JAR desde el stage de build
+# El wildcard *.jar captura backend-0.0.1-SNAPSHOT.jar (nombre real del artefacto)
+COPY --from=build /workspace/build/libs/*.jar app.jar
+
+# Cambiar propietario del JAR al usuario no-root
+RUN chown appuser:appgroup app.jar
+
+# Usar usuario no-root
+USER appuser
+
+# Puerto expuesto (Spring Boot por defecto)
+EXPOSE 8080
+
+# Healthcheck usando Spring Actuator
+# --start-period=90s da tiempo al JVM + Spring Boot para iniciar completamente
+HEALTHCHECK --interval=30s --timeout=10s --start-period=90s --retries=3 \
+    CMD wget -qO- http://localhost:8080/actuator/health | grep -q '"status":"UP"' || exit 1
+
+# JVM tuning para contenedores: respetar límites de memoria del contenedor
+ENTRYPOINT ["java", \
+    "-XX:+UseContainerSupport", \
+    "-XX:MaxRAMPercentage=75.0", \
+    "-XX:InitialRAMPercentage=50.0", \
+    "-Djava.security.egd=file:/dev/./urandom", \
+    "-jar", "/app/app.jar"]
