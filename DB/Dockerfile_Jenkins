@@ -1,5 +1,5 @@
 # Utiliza la imagen oficial de Jenkins LTS basada en Debian
-FROM jenkins/jenkins:lts-jdk17
+FROM jenkins/jenkins:lts-jdk21
 
 # Cambiar temporalmente a root para instalar paquetes del sistema
 USER root
