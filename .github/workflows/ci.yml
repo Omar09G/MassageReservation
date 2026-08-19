@@ -23,7 +23,7 @@ jobs:
       - name: Run tests & coverage gate
         run: ./gradlew check
       - name: Upload coverage
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: backend-coverage
           path: MassageReservationBackend/build/reports/jacoco/test/html
@@ -67,7 +67,7 @@ jobs:
       - name: Unit tests
         run: pnpm run test:coverage
       - name: Upload coverage
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: frontend-coverage
           path: MassageReservationFrontend/coverage
