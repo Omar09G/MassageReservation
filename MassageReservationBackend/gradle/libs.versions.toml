@@ -7,7 +7,7 @@ nimbus-jose-jwt = "10.0.2"
 mapstruct = "1.5.5.Final"
 logstash-logback-encoder = "8.1"
 lombok-mapstruct-binding = "0.2.0"
-testcontainers = "1.20.1"
+testcontainers = "1.21.4"
 assertj = "3.26.3"
 
 [libraries]
