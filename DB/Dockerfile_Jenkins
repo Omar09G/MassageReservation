@@ -1,13 +1,27 @@
-# Utiliza la imagen oficial de Jenkins LTS basada en Debian
-FROM jenkins/jenkins:lts-jdk21
+# Utiliza la imagen oficial de Jenkins LTS basada en Debian.
+# Base jdk17: el build.gradle del backend usa toolchain Java 17 y Gradle
+# satisface el toolchain con el JVM sobre el que corre Jenkins.
+FROM jenkins/jenkins:lts-jdk17
 
 # Cambiar temporalmente a root para instalar paquetes del sistema
 USER root
 
-# Instalamos git y el cliente de podman directamente desde los repositorios oficiales de Debian
-RUN apt-get update && apt-get install -y \
+# Instalamos git, curl, podman, podman-compose, nodejs, corepack y pnpm.
+# Node/pnpm: el FrontendJenkinsFile ejecuta corepack/pnpm en el agente.
+# Usamos mirror rapido de Debian (deb.debian.org suele ser lento en MX/NA).
+RUN sed -i 's#http://deb.debian.org#http://mirrors.dotsrc.org#g' \
+        /etc/apt/sources.list.d/debian.sources \
+    && apt-get update && apt-get install -y \
     git \
+    curl \
     podman \
+    python3-pip \
+    nodejs \
+    npm \
+    && pip3 install --break-system-packages --no-cache-dir podman-compose \
+    && npm install -g corepack pnpm@9 \
+    && corepack enable \
+    && corepack prepare pnpm@9 --activate \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
@@ -25,4 +39,11 @@ RUN jenkins-plugin-cli --plugins \
     docker-workflow \
     configuration-as-code \
     sonar \
-    greenballs
+    greenballs \
+    jacoco \
+    junit \
+    htmlpublisher \
+    timestamper \
+    pipeline-stage-view \
+    plain-credentials \
+    credentials-binding

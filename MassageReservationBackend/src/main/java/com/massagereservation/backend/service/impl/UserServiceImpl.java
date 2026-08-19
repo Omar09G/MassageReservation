@@ -220,6 +220,13 @@ public class UserServiceImpl implements UserService {
     user.setBirthDate(request.birthDate());
     if (adminUpdate && request.active() != null) {
       user.setActive(request.active());
+      user.setUserStatus(
+          userStatusCatalogRepository
+              .findByCode(request.active() ? GenericMessageCode.USER_STATUS_ACTIVE : GenericMessageCode.USER_STATUS_INACTIVE)
+              .orElseThrow(
+                  () ->
+                      new ResourceNotFoundException(
+                          GenericMessageCodeError.USER_STATUS_NOT_FOUND)));
     }
     user.setUpdatedByUserId(actorUserId);
     AppUser saved = appUserRepository.save(user);

@@ -1,4 +1,6 @@
 spring:
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
   application:
     name: massage-reservation-backend
   jackson:
@@ -120,6 +122,8 @@ app:
     relay-delay-ms: 30000
 
 logging:
+  config: classpath:logback-spring.xml
+  profile: ${LOGGING_PROFILE:dev}
   level:
     root: WARN
     com.massagereservation.backend: INFO

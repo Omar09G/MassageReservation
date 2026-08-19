@@ -95,7 +95,7 @@ services:
       test:
         [
           "CMD-SHELL",
-          "rabbitmq-diagnostics -q ping && wget -q --no-cache --http-user=$$RABBITMQ_DEFAULT_USER --http-password=$$RABBITMQ_DEFAULT_PASS --auth-no-challenge -O /dev/null http://localhost:15672/api/overview",
+          "rabbitmq-diagnostics -q ping && wget -q -O /dev/null --header=\"Authorization: Basic $$(printf '%s:%s' \"$$RABBITMQ_DEFAULT_USER\" \"$$RABBITMQ_DEFAULT_PASS\" | base64)\" http://127.0.0.1:15672/api/overview",
         ]
       interval: 10s
       timeout: 5s
@@ -472,13 +472,19 @@ services:
       - .env
     environment:
       - JENKINS_HOME=/var/jenkins_home
+      # Permitir checkout de repositorios git locales (file:///repo montado)
+      - JENKINS_JAVA_OPTS=-Dhudson.plugins.git.GitSCM.ALLOW_LOCAL_CHECKOUT=true
       # Podman socket expuesto como docker.sock para compatibilidad con plugins Jenkins
       # XDG_RUNTIME_DIR apunta al socket de Podman rootless del usuario actual
+      # podman respeta CONTAINER_HOST; DOCKER_HOST es solo para compat. con clientes docker
       - DOCKER_HOST=unix:///var/run/docker.sock
+      - CONTAINER_HOST=unix:///var/run/docker.sock
     volumes:
       # :Z → contexto SELinux correcto en Fedora para acceso al volumen de datos
       #- jenkins-data:/var/jenkins_home:Z
       - ./jenkins_data:/var/jenkins_home:Z
+      # Repositorio del proyecto (read-only) para el checkout SCM de los pipelines
+      - /home/omardev/Documentos/ProyectosPersonales/JAVA/MassageReservation:/repo:ro,Z
       # Socket de Podman rootless mapeado como docker.sock para plugins de Jenkins
       # XDG_RUNTIME_DIR = /run/user/$(id -u) en Fedora rootless
       - ${XDG_RUNTIME_DIR:-/run/user/1000}/podman/podman.sock:/var/run/docker.sock:Z
@@ -491,7 +497,7 @@ services:
     networks:
       - massage-reservation-network
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:8088/login || exit 1"]
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/login || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 5

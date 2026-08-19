@@ -5,6 +5,9 @@ public class GenericMessageCode {
     /* This utility class should not be instantiated */
   }
 
+  public static final String USER_STATUS_ACTIVE = "ACTIVE";
+  public static final String USER_STATUS_INACTIVE = "INACTIVE";
+
   public static final String CODE_PENDING_APPROVAL = "PENDING_APPROVAL";
   public static final String CODE_APPROVED = "APPROVED";
   public static final String CODE_REJECTED = "REJECTED";

@@ -3,7 +3,7 @@ dist
 .env.local
 .env.*.local
 *.log
-
+.env
 HELP.md
 .gradle
 build/
@@ -46,3 +46,5 @@ out/
 /.opencode
 *.md
 .grapify*
+*.jar
+jenkins_data/
