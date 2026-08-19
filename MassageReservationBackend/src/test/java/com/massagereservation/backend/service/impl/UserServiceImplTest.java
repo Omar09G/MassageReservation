@@ -412,6 +412,7 @@ class UserServiceImplTest {
     when(appUserRepository.findById(4L)).thenReturn(Optional.of(existing));
     when(appUserRepository.save(any(AppUser.class))).thenReturn(existing);
     when(userRoleRepository.findByUserUserId(4L)).thenReturn(List.of());
+    when(userStatusCatalogRepository.findByCode("INACTIVE")).thenReturn(Optional.of(inactive()));
     when(userMapper.toResponse(any(AppUser.class), any(Set.class), any(HashMap.class)))
         .thenReturn(UserResponse.builder().userId(4L).build());
 
@@ -644,6 +645,12 @@ class UserServiceImplTest {
   private UserStatusCatalog active() {
     UserStatusCatalog status = new UserStatusCatalog();
     status.setCode("ACTIVE");
+    return status;
+  }
+
+  private UserStatusCatalog inactive() {
+    UserStatusCatalog status = new UserStatusCatalog();
+    status.setCode("INACTIVE");
     return status;
   }
 
