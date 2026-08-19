@@ -81,7 +81,7 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
       - name: Build backend image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: MassageReservationBackend
           push: false
@@ -98,7 +98,7 @@ jobs:
           severity: 'CRITICAL,HIGH'
           ignore-unfixed: true
       - name: Build frontend image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: MassageReservationFrontend
           push: false
