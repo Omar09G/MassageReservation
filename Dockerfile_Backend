@@ -5,7 +5,9 @@
 # =============================================================
 
 # ── Stage 1: Build ────────────────────────────────────────────
-FROM eclipse-temurin:17-jdk-alpine AS build
+# Nombres totalmente cualificados: la resolucion de short-names de podman
+# (short-name-mode = enforcing) falla en builds no interactivos.
+FROM docker.io/library/eclipse-temurin:17-jdk-alpine AS build
 
 WORKDIR /workspace
 
@@ -26,7 +28,7 @@ RUN ./gradlew bootJar --no-daemon -x test -x spotlessApply \
 
 # ── Stage 2: Runtime ──────────────────────────────────────────
 # eclipse-temurin:17-jre-alpine = imagen Alpine mínima con JRE (sin JDK)
-FROM eclipse-temurin:17-jre-alpine AS runtime
+FROM docker.io/library/eclipse-temurin:17-jre-alpine AS runtime
 
 # Instalar wget para el healthcheck (Alpine no lo incluye por defecto)
 # --no-cache evita almacenar el índice del repositorio → imagen más pequeña

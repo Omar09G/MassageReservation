@@ -1,7 +1,7 @@
 # Utiliza la imagen oficial de Jenkins LTS basada en Debian.
-# Base jdk17: el build.gradle del backend usa toolchain Java 17 y Gradle
-# satisface el toolchain con el JVM sobre el que corre Jenkins.
-FROM jenkins/jenkins:lts-jdk17
+# Base jdk21: core Jenkins LTS reciente (2.568.x). El toolchain Java 17 del
+# backend se resuelve via JDK 17 instalado en /var/jenkins_home/tools (ver DB/compose).
+FROM jenkins/jenkins:lts-jdk21
 
 # Cambiar temporalmente a root para instalar paquetes del sistema
 USER root
@@ -28,6 +28,14 @@ RUN sed -i 's#http://deb.debian.org#http://mirrors.dotsrc.org#g' \
 # Truco de compatibilidad: Enlazamos el comando 'docker' hacia 'podman' 
 # para que los plugins de Jenkins crean que usan Docker de forma transparente
 RUN ln -s /usr/bin/podman /usr/bin/docker
+
+# Podman rootless: los Dockerfiles de la app usan nombres cortos
+# (eclipse-temurin, node, nginx). Sin un registro de busqueda unico, podman
+# intenta preguntar por TTY y falla en builds no interactivos. Configuramos
+# docker.io como unico registro de busqueda para nombres cortos.
+RUN mkdir -p /etc/containers/registries.conf.d \
+    && printf 'unqualified-search-registries = ["docker.io"]\n' \
+        > /etc/containers/registries.conf.d/00-docker.conf
 
 # Regresar al usuario seguro 'jenkins'
 USER jenkins
