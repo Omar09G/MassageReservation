@@ -222,7 +222,10 @@ public class UserServiceImpl implements UserService {
       user.setActive(request.active());
       user.setUserStatus(
           userStatusCatalogRepository
-              .findByCode(request.active() ? GenericMessageCode.USER_STATUS_ACTIVE : GenericMessageCode.USER_STATUS_INACTIVE)
+              .findByCode(
+                  request.active()
+                      ? GenericMessageCode.USER_STATUS_ACTIVE
+                      : GenericMessageCode.USER_STATUS_INACTIVE)
               .orElseThrow(
                   () ->
                       new ResourceNotFoundException(
