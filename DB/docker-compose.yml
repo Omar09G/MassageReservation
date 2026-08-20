@@ -409,8 +409,10 @@ services:
     command: -config.file=/etc/tempo/config.yml
     ports:
       - "${TEMPO_PORT:-3200}:3200"
-      - "${OTEL_COLLECTOR_PORT:-4317}:4317"
-      - "${OTEL_HTTP_PORT:-4318}:4318"
+    # NOTA: OTLP (4317/4318) ya NO se expone al host.
+    # El OpenTelemetry Collector es el único punto de ingesta OTLP:
+    #   - recibe 4317/4318 de apps (front/back)
+    #   - reenvía a tempo:4317 por la red interna.
     volumes:
       - tempo_data:/var/tempo
       - ./observability/tempo.yml:/etc/tempo/config.yml:ro,Z
@@ -421,6 +423,59 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+
+  # ============ OpenTelemetry Collector (perfil tools) ============
+  # Gateway central de telemetría OTLP con acceso a FRONTEND (4318 HTTP),
+  # BACKEND (4317 gRPC) y BASE DE DATOS (scrape postgres-exporter).
+  otel-collector:
+    build:
+      context: ./observability
+      dockerfile: Dockerfile_OtelCollector
+    image: docker.io/otel/opentelemetry-collector-contrib:0.158.0
+    container_name: reservation-otel-collector
+    restart: unless-stopped
+    profiles:
+      - tools
+    command:
+      - --config=/etc/otelcol/config.yml
+    ports:
+      # OTLP gRPC (backend) y OTLP HTTP (frontend/browser)
+      - "${OTEL_COLLECTOR_PORT:-4317}:4317"
+      - "${OTEL_HTTP_PORT:-4318}:4318"
+      # Métricas propias del collector para Prometheus (pull)
+      - "${OTEL_COLLECTOR_METRICS_PORT:-8889}:8889"
+      # Health check / zpages del collector
+      - "${OTEL_COLLECTOR_HEALTH_PORT:-13133}:13133"
+      - "${OTEL_COLLECTOR_ZPAGES_PORT:-55679}:55679"
+    volumes:
+      - ./observability/otel-collector-config.yml:/etc/otelcol/config.yml:ro,Z
+    depends_on:
+      tempo:
+        condition: service_started
+      prometheus:
+        condition: service_started
+      loki:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "/bin/busybox", "wget", "-qO-", "http://127.0.0.1:13133/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - massage-reservation-network
+    logging:
+      driver: k8s-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 768M
+        reservations:
+          memory: 256M
 
   grafana:
     image: grafana/grafana:11.2.2

@@ -104,6 +104,17 @@ pipeline {
             }
         }
 
+        // ── 5.1 Verificación de telemetría OpenTelemetry ─────────
+        stage('OpenTelemetry Check') {
+            steps {
+                echo "📡 Verificando dependencias e instrumentación OpenTelemetry..."
+                dir('MassageReservationBackend') {
+                    sh './gradlew dependencies --configuration runtimeClasspath --no-daemon -q | grep -iE "micrometer-tracing|opentelemetry" || echo "WARNING: No se encontraron dependencias OTel"'
+                }
+                sh 'grep -q "management.otlp.tracing" MassageReservationBackend/src/main/resources/application.yml && echo "✅ Config OTLP presente en application.yml" || echo "❌ Falta config OTLP en application.yml"'
+            }
+        }
+
         // ── 6. Build Docker Image ────────────────────────────────
         stage('Build Docker Image') {
             steps {
@@ -165,6 +176,15 @@ pipeline {
                             sleep 10;
                         done
                     '
+                """
+                echo "⏳ Verificando exportación de trazas OTLP (collector)..."
+                sh """
+                    timeout 60 bash -c '
+                        until curl -sf http://localhost:13133/ >/dev/null 2>&1; do
+                            echo "Esperando que el OpenTelemetry Collector responda...";
+                            sleep 5;
+                        done
+                    ' || echo "⚠️ Collector no disponible — revisar perfil tools"
                 """
                 echo "✅ Backend desplegado correctamente"
             }

@@ -10,8 +10,13 @@ scrape_configs:
         labels:
           application: massage-reservation-backend
 
-  - job_name: 'postgres'
+  # Métricas OTel expuestas por el OpenTelemetry Collector (:8889).
+  # Incluye: self-métricas del collector (otelcol_*), métricas de PostgreSQL
+  # (postgres-exporter scrapeado por el collector) y re-exportaciones OTLP.
+  # El job directo 'postgres' se eliminó: el collector es la única fuente de
+  # métricas de PostgreSQL para evitar duplicados.
+  - job_name: 'otel-collector'
     static_configs:
-      - targets: ['postgres-exporter:9187']
+      - targets: ['otel-collector:8889']
         labels:
-          application: postgres
+          application: otel-collector

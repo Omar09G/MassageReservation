@@ -49,8 +49,12 @@ observabilidad completa y CI/CD con Jenkins.
 - **Catálogos** dinámicos (tipos de masaje, paquetes, tipos de servicio, ubicaciones).
 - **Rate limiting** por IP/usuario.
 - **Observabilidad completa**: métricas **Prometheus**, dashboards **Grafana**, logs centralizados
-  **Loki/Promtail** y trazas distribuidas **Tempo** (OTLP).
-- **Trace-ID** en cada request (header `X-Trace-Id`) propagado entre backend, logs y trazas.
+  **Loki/Promtail**, trazas distribuidas **Tempo** (OTLP) y **OpenTelemetry de extremo a extremo**
+  (Frontend RUM + Backend + Collector).
+- **OpenTelemetry**: SDK JS en el Frontend (propaga `traceparent`), Micrometer Tracing Bridge en el
+  Backend y un **OpenTelemetry Collector** central que recibe OTLP de front/back/DB y enruta a
+  Tempo, Prometheus y Loki.
+- **Trace-ID** en cada request (header `X-Trace-Id`) correlacionado con la traza distribuida W3C.
 - **Cobertura de código** con JaCoCo (mínimo 80% de líneas) y calidad de código con Spotless/Google Java Format.
 - **Frontend** en React 19 + Vite + TypeScript con Tailwind CSS v4, testing unitario (Vitest + Testing Library)
   y E2E (Playwright).
@@ -70,30 +74,24 @@ observabilidad completa y CI/CD con Jenkins.
   Usuario  ──► :3000 ──►│  ┌─────────────────┐   /api/ → proxy   ┌──────────────────┐  │
   Browser              │  │  Frontend        │ ─────────────────► │  Backend         │  │
                         │  │  Nginx :80       │  (nginx.conf)      │  Spring Boot :8080│  │
-                        │  │  (React build)   │                    └──────┬───┬───┬───┘  │
-                        │  └─────────────────┘                           │   │   │      │
-                        │      (host: 3000)                              │   │   │      │
-                        │                                                │   │   │      │
-                        │                 ┌──────────────────────────────┘   │   │       │
-                        │                 ▼                                  ▼   ▼       │
-                        │   ┌──────────────────────────┐   ┌─────────────┐ ┌─────┐       │
-                        │   │ PostgreSQL :5432 (SQL)   │   │  MongoDB    │ │Redis│       │
-                        │   │ massage_reservation      │   │ :27017 (RS) │ │:6379│       │
-                        │   │ schema + 32 tablas       │   │ logs/audit  │ │JWT/ │       │
-                        │   └──────────────────────────┘   └─────────────┘ │rate │       │
-                        │                                                └──┬──┘       │
-                        │                                                   │          │
-                        │                     ┌─────────────────────────────┼──┐        │
-                        │                     ▼                             ▼  │        │
-                        │          ┌────────────────────┐      ┌───────────────┐│        │
-                        │          │ RabbitMQ :5672     │      │  Observability ││        │
-                        │          │ notifications      │      │  (perfil tools)││        │
-                        │          │ (email/sms/whatsapp│      │ Prometheus:9090││        │
-                        │          │  /in-app) + :15672 │      │ Grafana:3001   ││        │
-                        │          └────────────────────┘      │ Loki:3100      ││        │
-                        │                                       │ Tempo:3200/4317││        │
-                        │                                       └────────────────┘│        │
-                        │   Jenkins :8088 (build/test/docker/CI) ◄───────────────┘        │
+                        │  │  (React build)   │  OTel RUM (JS SDK) └──────┬───┬───┬───┘  │
+                        │  │  [OTel browser]  │          │                │   │   │      │
+                        │  └────────┬────────┘          │                │   │   │      │
+                        │      (host: 3000)             │ OTLP/HTTP 4318 │   │   │      │
+                        │            └──────────────────┼────────────────┘   │   │      │
+                        │                 ┌─────────────▼─────────────┐      │   │      │
+                        │                 │   otel-collector :4317/4318│◄────┘   │      │
+                        │                 │  (OTLP gateway — tools)    │        │      │
+                        │                 └────┬───────┬────────┬──────┘        │      │
+                        │              trazas  │métricas│  logs  │             │      │
+                        │                     ▼        ▼       ▼              ▼      ▼
+                        │          ┌────────────┐ ┌────────────┐ ┌──────────┐ ┌────────┐
+                        │          │  Tempo     │ │ Prometheus │ │   Loki   │ │  DBs   │
+                        │          │  :3200/4317│ │  :9090     │ │  :3100   │ │ PG/Mongo│
+                        │          └────────────┘ └────────────┘ └──────────┘ │Redis/RMQ│
+                        │              ▲                                    └────────┘
+                        │              │ Postgres: postgres-exporter :9187
+                        │   Jenkins :8088 (build/test/docker/CI) │  Grafana :3001 (P+L+T)
                         └──────────────────────────────────────────────────────────────┘
 ```
 
@@ -107,8 +105,15 @@ observabilidad completa y CI/CD con Jenkins.
    escribe logs/auditoría en **MongoDB** (ReplicaSet `rs0`) y cachea sesiones/limitaciones en **Redis**.
 5. Las **notificaciones** se publican en **RabbitMQ** (exchange `massage.notifications.exchange`,
    directo) y se consumen de forma asíncrona con retry.
-6. **Prometheus** scrapea `/actuator/prometheus`; **Grafana** visualiza (dashboards provisionados);
-   **Promtail** envía los logs JSON a **Loki**; el backend exporta trazas OTLP a **Tempo** (port 4317/4318).
+6. **OpenTelemetry (traza distribuida)**:
+   - El **Frontend** (OTel JS SDK) instrumenta `fetch`/`XHR`/`document-load`, inyecta el header
+     `traceparent` y exporta por **OTLP/HTTP → 4318** al **otel-collector**.
+   - El **Backend** (Micrometer Tracing Bridge OTel) extrae el `traceparent`, crea spans hijos
+     (HTTP, JPA/PostgreSQL, Redis, RabbitMQ) y exporta por **OTLP/gRPC → 4317**.
+   - El **otel-collector** enruta: **trazas → Tempo**, **métricas → Prometheus** (:8889),
+     **logs → Loki**, y scrapea `postgres-exporter` (acceso a la BD).
+   - **Prometheus** scrapea también `/actuator/prometheus` y `postgres-exporter` directamente.
+   - **Grafana** visualiza con datasources Prometheus + Loki + Tempo (dashboards provisionados).
 7. **Jenkins** (host:8088) orquesta build, tests, cobertura, imágenes Docker y despliegue.
 
 ### Puertos expuestos al host
@@ -130,8 +135,11 @@ observabilidad completa y CI/CD con Jenkins.
 | `3001` | Grafana | Dashboards (login `admin`/`admin`) |
 | `3100` | Loki | Logs API |
 | `3200` | Tempo | Trazas API |
-| `4317` | OTLP gRPC | Ingesta de trazas |
-| `4318` | OTLP HTTP | Ingesta de trazas |
+| `4317` | OTel Collector | OTLP gRPC (backend) |
+| `4318` | OTel Collector | OTLP HTTP (frontend/browser) |
+| `8889` | OTel Collector | Métricas propias (Prometheus pull) |
+| `13133` | OTel Collector | Health check |
+| `55679` | OTel Collector | zPages |
 | `9187` | postgres-exporter | Métricas de PostgreSQL |
 
 ---
@@ -144,7 +152,7 @@ observabilidad completa y CI/CD con Jenkins.
 | Frontend | React 19 · TypeScript · Vite · Tailwind CSS v4 · React Router · React Hook Form + Zod · TanStack Query · Zustand · Axios · Recharts · Sonner · Lucide |
 | Base de datos | PostgreSQL 16 · MongoDB 7.0 (ReplicaSet 3 nodos) |
 | Mensajería / caché | RabbitMQ 3.13 · Redis 7 |
-| Observabilidad | Prometheus 2.55 · Grafana 11 · Loki 3.2 · Tempo 2.6 · Promtail · postgres-exporter |
+| Observabilidad | OpenTelemetry (Collector Contrib + SDK JS RUM + Micrometer Tracing OTel) · Prometheus 2.55 · Grafana 11 · Loki 3.2 · Tempo 2.6 · Promtail · postgres-exporter |
 | CI/CD | Jenkins 2.568 (lts-jdk21) · Pipeline declarativas · JaCoCo · Spotless · Node 20 + pnpm 9 |
 | Contenedores | Docker / Podman 5 · docker-compose / podman-compose · healthchecks · redes bridge |
 
@@ -277,6 +285,9 @@ LOKI_PORT=3100
 TEMPO_PORT=3200
 OTEL_COLLECTOR_PORT=4317
 OTEL_HTTP_PORT=4318
+OTEL_COLLECTOR_METRICS_PORT=8889
+OTEL_COLLECTOR_HEALTH_PORT=13133
+OTEL_COLLECTOR_ZPAGES_PORT=55679
 GRAFANA_PORT=3001
 
 # Grafana
@@ -488,9 +499,26 @@ Abre en el navegador:
 | RabbitMQ Management | http://localhost:15672 (`reservation`/`reservation`) |
 | Grafana | http://localhost:3001 (`admin`/`admin`) |
 | Prometheus | http://localhost:9090 |
+| OpenTelemetry Collector | OTLP gRPC :4317 · OTLP HTTP :4318 · health :13133 |
 | Jenkins | http://localhost:8088 (`admin`/`MassageAdmin!2026`) |
 | Redis Commander | http://localhost:8086 |
 | Mongo Express | http://localhost:8082 |
+
+**Validación de OpenTelemetry:**
+
+```bash
+# Health del OpenTelemetry Collector
+curl -s http://localhost:13133/ 2>/dev/null && echo "collector OK"
+
+# Métricas propias del collector (expuestas a Prometheus)
+curl -s http://localhost:8889/metrics | grep -E "otelcol_receiver" | head
+
+# El backend debe exportar trazas OTLP al collector (4317) — ver en logs:
+podman logs reservation-otel-collector 2>&1 | grep -iE "span|trace" | tail -20
+
+# Ver el dashboard de Grafana → panel "Trazas recientes" (datasource Tempo)
+# Carga el frontend (http://localhost:3000) para generar trazas RUM.
+```
 
 ---
 
@@ -615,14 +643,29 @@ Toda la observabilidad se levanta con el perfil `tools` de `DB/docker-compose.ym
 
 | Herramienta | Rol | Config |
 |---|---|---|
-| **Prometheus** (:9090) | Métricas del backend (`/actuator/prometheus`) + postgres-exporter | `DB/observability/prometheus.yml` (scrape 15s) |
-| **Grafana** (:3001) | Dashboards (métricas, logs, trazas) | `DB/observability/grafana/provisioning/` (datasources + dashboards) |
+| **OpenTelemetry Collector** (:4317 gRPC / :4318 HTTP / :8889 métricas) | Gateway OTLP: recibe trazas del frontend (RUM) y backend, scrapea postgres-exporter (BD), exporta a Tempo/Prometheus/Loki | `DB/observability/otel-collector-config.yml` |
+| **Prometheus** (:9090) | Métricas del backend (`/actuator/prometheus`) + postgres-exporter + collector (:8889) | `DB/observability/prometheus.yml` (scrape 15s) |
+| **Grafana** (:3001) | Dashboards (métricas, logs, trazas OTel/Tempo) | `DB/observability/grafana/provisioning/` (datasources + dashboards) |
 | **Loki** (:3100) + **Promtail** | Logs centralizados (drivers `k8s-file` JSON) | `DB/observability/promtail.yml` |
-| **Tempo** (:3200/4317/4318) | Trazas distribuidas (OTLP) | `DB/observability/tempo.yml` |
-| **postgres-exporter** (:9187) | Métricas de PostgreSQL | `DB/docker-compose.yml` |
+| **Tempo** (:3200) | Backend de trazas (recibe OTLP del collector, ya no expone 4317/4318 al host) | `DB/observability/tempo.yml` |
+| **postgres-exporter** (:9187) | Métricas de PostgreSQL (scrapeada por Prometheus y por el collector) | `DB/docker-compose.yml` |
 
-- El backend exporta logs **JSON estructurado** (logstash encoder) y **traza** por request con
-  header `X-Trace-Id` (filtro `TraceIdFilter`) — correlaciona logs y trazas.
+### OpenTelemetry de extremo a extremo
+
+- **Frontend (RUM)**: el SDK JS (`src/lib/telemetry.ts`) instrumenta `document-load`, `fetch` y `XHR`,
+  inyecta el header `traceparent` en las peticiones a la API y exporta trazas por **OTLP/HTTP → 4318**
+  del collector (configurable con `VITE_OTEL_EXPORTER_OTLP_ENDPOINT`).
+- **Backend**: `micrometer-tracing-bridge-otel` + `opentelemetry-exporter-otlp` generan trazas W3C de
+  HTTP, JPA (PostgreSQL), Redis y RabbitMQ, y las exportan por **OTLP/gRPC → 4317** del collector
+  (`management.otlp.tracing.endpoint`).
+- **Collector**: punto único de ingesta con CORS para el navegador, `batch`/`memory_limiter` y
+  enrutado: **trazas → Tempo**, **métricas → Prometheus (:8889)**, **logs → Loki**.
+- **Correlación**: `TraceIdFilter` del backend usa el `traceId` de Micrometer/OTel (con fallback a UUID)
+  para que el header `X-Trace-Id` coincida con la traza distribuida; los logs JSON incluyen
+  `traceId`/`spanId` (MDC) → correlación traza ↔ log en Grafana.
+- **Dashboard**: `massage-reservation` incluye panels de trazas (Tempo TraceQL), errores de traza,
+  trazas del frontend y métricas de ingesta del collector (`otelcol_receiver_*`).
+- El backend exporta logs **JSON estructurado** (logstash encoder).
 - Acceso: **Grafana http://localhost:3001** (`admin`/`admin`) con datasources Prometheus, Loki y Tempo
   ya configurados y dashboards provisionados.
 
@@ -641,14 +684,16 @@ Toda la observabilidad se levanta con el perfil `tools` de `DB/docker-compose.ym
 
 | Pipeline | Script | Etapas |
 |---|---|---|
-| `MassageReservation-Backend` | `BackendJenkinsfile` | Checkout → Code Quality (Spotless) → Compile → **Test & Coverage** (JaCoCo ≥80%) → Build JAR → **Build Docker Image** → Push to Registry (solo `main`) → Deploy (solo `main`) |
-| `MassageReservation-Frontend` | `FrontendJenkinsFile` | Checkout → Install (pnpm) → Typecheck → Lint → Unit Tests (Vitest) → Build (Vite) → Build Docker Image → Push (solo `main`) → Deploy (solo `main`) |
-| `DBInfraJenkinsfile` | Infra | Checkout → lint compose → build imagen Jenkins |
+| `MassageReservation-Backend` | `BackendJenkinsfile` | Checkout → Code Quality (Spotless) → Compile → **Test & Coverage** (JaCoCo ≥80%) → Build JAR → **OpenTelemetry Check** → **Build Docker Image** → Push to Registry (solo `main`) → Deploy (solo `main`) |
+| `MassageReservation-Frontend` | `FrontendJenkinsFile` | Checkout → Install (pnpm) → Typecheck → Lint → Unit Tests (Vitest) → Build (Vite) → Build Docker Image (con build-args OTel) → Push (solo `main`) → Deploy (solo `main`) |
+| `DBInfraJenkinsfile` | Infra | Checkout → lint compose → build imagen Jenkins → verifica healthcheck del **otel-collector** |
 
 - **SCM**: repositorio GitHub, rama `fix-v2-Mejoras` (o `main`).
 - **Credenciales**: `docker-registry-credentials` (username/password) para push de imágenes.
 - Los jobs generan imágenes: `localhost/massagereservation/backend:<tag>` y
   `localhost/massagereservation/frontend:<tag>`.
+- El perfil `tools` levanta el **OpenTelemetry Collector** con el resto de la observabilidad;
+  el deploy del backend verifica que el collector responda (`http://localhost:13133`).
 
 > 💡 En la rama de trabajo las etapas **Push/Deploy se saltan** (condición `env.BRANCH_NAME == 'main'`),
 > por eso la app se levanta manualmente (ver [Inicio rápido](#-inicio-rápido)).
@@ -722,6 +767,7 @@ La migración completa a Kubernetes está documentada en detalle en
 |---|---|
 | [`DOCKER_SETUP.md`](DOCKER_SETUP.md) | Guía de construcción/configuración Docker/Podman del stack |
 | [`DESPLIEGUE_DOCKER_KUBERNETES.md`](DESPLIEGUE_DOCKER_KUBERNETES.md) | Cambios aplicados + guía de Kubernetes |
+| [`PLAN_OTEL_OBSERVABILIDAD.md`](PLAN_OTEL_OBSERVABILIDAD.md) | Plan de integración OpenTelemetry (pasos, config, diagramas) |
 | [`PLAN_MEJORAS.md`](PLAN_MEJORAS.md) / [`PLAN_MEJORAS_REVISADO.md`](PLAN_MEJORAS_REVISADO.md) | Plan de mejoras del proyecto |
 | `MassageReservationBackend/IMPLEMENTATION_GUIDE.md` | Guía de implementación del backend |
 | `MassageReservationFrontend/PLAN_FRONTEND.md` | Plan del frontend |

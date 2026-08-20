@@ -5,16 +5,26 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.micrometer.tracing.Tracer;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.slf4j.MDC;
+import org.springframework.beans.factory.ObjectProvider;
 
 class TraceIdFilterTest {
 
-  private final TraceIdFilter filter = new TraceIdFilter();
+  private final ObjectProvider<Tracer> tracerProvider = noopTracerProvider();
+  private final TraceIdFilter filter = new TraceIdFilter(tracerProvider);
+
+  @SuppressWarnings("unchecked")
+  private static ObjectProvider<Tracer> noopTracerProvider() {
+    ObjectProvider<Tracer> provider = mock(ObjectProvider.class);
+    when(provider.getIfAvailable()).thenReturn(null);
+    return provider;
+  }
 
   @Test
   void setsHeaderAndMdcThenRemoves() throws Exception {

@@ -1,0 +1,104 @@
+# =============================================================
+# otel-collector-config.yml — OpenTelemetry Collector (Contrib)
+# MassageReservation — Gateway central de telemetría OTLP
+#
+# RECIBE:
+#   - OTLP gRPC  (4317)  ← Backend Spring Boot (Micrometer Tracing OTel)
+#   - OTLP HTTP  (4318)  ← Frontend React (OTel JS SDK, con CORS)
+#   - Prometheus (prometheus receiver) ← postgres-exporter (acceso a la BD)
+#
+# EXPORTA:
+#   - Trazas   → Tempo  (OTLP gRPC 4317)
+#   - Métricas → Prometheus (pull: /metrics en :8889, scrapeado por Prometheus)
+#   - Logs     → Loki (OTLP HTTP /otlp/v1/logs, Loki >= 3.0)
+#   - Debug    → consola (verbosity basic) para validación
+# =============================================================
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+        # CORS para el navegador (frontend React en localhost:3000)
+        cors:
+          allowed_origins:
+            - http://localhost:3000
+            - http://localhost:3001
+            - http://frontend:80
+          allowed_headers:
+            - Content-Type
+            - traceparent
+            - tracestate
+            - baggage
+
+  prometheus:
+    config:
+      scrape_configs:
+        # Self-métricas del propio Collector (endpoint de telemetría :8888,
+        # NO el exporter :8889, para evitar bucles de re-ingestión).
+        - job_name: 'otel-collector-self'
+          scrape_interval: 30s
+          static_configs:
+            - targets: ['0.0.0.0:8888']
+              labels:
+                application: otel-collector
+        # Métricas de PostgreSQL vía postgres-exporter (acceso a la BD).
+        - job_name: 'postgres-otel'
+          scrape_interval: 30s
+          static_configs:
+            - targets: ['postgres-exporter:9187']
+              labels:
+                application: postgres
+
+processors:
+  batch:
+    timeout: 5s
+    send_batch_size: 1024
+  memory_limiter:
+    check_interval: 5s
+    limit_mib: 640
+    spike_limit_mib: 128
+  resource:
+    attributes:
+      - key: service.namespace
+        value: massage-reservation
+        action: upsert
+
+exporters:
+  otlp/tempo:
+    endpoint: tempo:4317
+    tls:
+      insecure: true
+  prometheus:
+    endpoint: 0.0.0.0:8889
+  otlphttp/loki:
+    endpoint: http://loki:3100
+    logs_endpoint: http://loki:3100/otlp/v1/logs
+    tls:
+      insecure: true
+  debug:
+    verbosity: basic
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+  zpages:
+    endpoint: 0.0.0.0:55679
+
+service:
+  extensions: [health_check, zpages]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, resource, batch]
+      exporters: [otlp/tempo, debug]
+    metrics:
+      receivers: [otlp, prometheus]
+      processors: [memory_limiter, resource, batch]
+      exporters: [prometheus, debug]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, resource, batch]
+      exporters: [otlphttp/loki, debug]

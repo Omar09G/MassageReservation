@@ -11,6 +11,7 @@
       <encoder class="net.logstash.logback.encoder.LogstashEncoder">
         <customFields>{"app":"${appName}"}</customFields>
         <includeMdcKeyName>traceId</includeMdcKeyName>
+        <includeMdcKeyName>spanId</includeMdcKeyName>
         <includeMdcKeyName>userId</includeMdcKeyName>
       </encoder>
     </appender>

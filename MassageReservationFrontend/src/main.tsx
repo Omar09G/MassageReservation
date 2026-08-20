@@ -3,6 +3,10 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import './index.css'
+import './lib/telemetry'
+import { initTelemetry } from './lib/telemetry'
+
+initTelemetry()
 
 const queryClient = new QueryClient({
   defaultOptions: {

@@ -257,6 +257,18 @@ pipeline {
                     ' || echo "  ⚠️ MongoDB no alcanzó estado healthy (replica set puede tardar)"
                 """
 
+                // OpenTelemetry Collector (cuando INCLUDE_TOOLS=true)
+                sh """
+                    echo "Verificando OpenTelemetry Collector..."
+                    timeout 90 bash -c '
+                        until docker inspect --format="{{.State.Health.Status}}" reservation-otel-collector 2>/dev/null | grep -q healthy; do
+                            echo "  ⏳ OTel Collector iniciando...";
+                            sleep 10;
+                        done
+                        echo "  ✅ OTel Collector: healthy"
+                    ' || echo "  ⚠️ OTel Collector no alcanzó estado healthy"
+                """
+
                 // Reporte final
                 echo "📋 Estado final de todos los servicios:"
                 sh """
@@ -285,7 +297,7 @@ pipeline {
 ║  RabbitMQ AMQP → localhost:5672                      ║
 ║  RabbitMQ UI   → http://localhost:15672              ║
 ║  Jenkins       → http://localhost:8088               ║
-${params.INCLUDE_TOOLS ? '║  Prometheus    → http://localhost:9090               ║\n║  Grafana       → http://localhost:3001               ║\n║  Mongo Express → http://localhost:8082               ║\n║  Redis Cmdr    → http://localhost:8086               ║' : '║  (perfil tools no activado)                          ║'}
+${params.INCLUDE_TOOLS ? '║  Prometheus    → http://localhost:9090               ║\n║  Grafana       → http://localhost:3001               ║\n║  OTel Collector→ OTLP grpc:4317 | http:4318         ║\n║  Mongo Express → http://localhost:8082               ║\n║  Redis Cmdr    → http://localhost:8086               ║' : '║  (perfil tools no activado)                          ║'}
 ╚══════════════════════════════════════════════════════╝
                     """
                 }

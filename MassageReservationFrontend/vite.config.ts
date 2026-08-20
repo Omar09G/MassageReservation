@@ -16,6 +16,10 @@ export default defineConfig(({ mode }) => {
           target: apiTarget,
           changeOrigin: true,
         },
+        '/v1/traces': {
+          target: env.VITE_OTEL_EXPORTER_OTLP_ENDPOINT || 'http://localhost:4318',
+          changeOrigin: true,
+        },
       },
     },
     preview: {

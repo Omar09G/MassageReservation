@@ -124,6 +124,9 @@ pipeline {
                         -t ${IMAGE_LATEST} \
                         --build-arg VITE_API_URL=/api/v1 \
                         --build-arg VITE_APP_VERSION=${env.BUILD_NUMBER} \
+                        --build-arg VITE_OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 \
+                        --build-arg VITE_OTEL_SERVICE_NAME=massage-reservation-frontend \
+                        --build-arg VITE_OTEL_SAMPLING_PROBABILITY=1.0 \
                         --label "build.number=${env.BUILD_NUMBER}" \
                         --label "git.commit=${env.GIT_COMMIT_SHORT}" \
                         --label "build.date=\$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
