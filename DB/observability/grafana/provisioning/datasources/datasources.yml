@@ -22,3 +22,22 @@ datasources:
     jsonData:
       tracesToLogs:
         datasourceUid: loki
+        filterByTraceID: true
+        filterBySpanID: true
+      tracesToMetrics:
+        datasourceUid: prometheus
+        queries:
+          - name: "Request rate"
+            query: "sum(rate(http_server_requests_seconds_count{$$__tags}[5m]))"
+          - name: "Error rate"
+            query: "sum(rate(http_server_requests_seconds_count{$$__tags, status=~\"5..\"}[5m]))"
+          - name: "Duration (p99)"
+            query: "histogram_quantile(0.99, sum(rate(http_server_requests_seconds_bucket{$$__tags}[5m])) by (le))"
+      serviceMap:
+        datasourceUid: prometheus
+      nodeGraph:
+        enabled: true
+      search:
+        enabled: true
+      lokiSearch:
+        datasourceUid: loki

@@ -45,6 +45,7 @@ services:
       - postgres_data:/var/lib/postgresql/data:Z
       - ./00_create_database_postgresql.sql:/docker-entrypoint-initdb.d/00_create_database_postgresql.sql:ro,Z
       - ./01_schema_postgresql.sql:/docker-entrypoint-initdb.d/01_schema_postgresql.sql:ro,Z
+      - ./02_sample_inserts_postgresql.sql:/docker-entrypoint-initdb.d/02_sample_inserts_postgresql.sql:ro,Z
     # Podman rootless: SELinux
     security_opt:
       - label=disable
@@ -431,7 +432,7 @@ services:
     build:
       context: ./observability
       dockerfile: Dockerfile_OtelCollector
-    image: docker.io/otel/opentelemetry-collector-contrib:0.158.0
+    image: localhost/otel-contrib:0.158.0
     container_name: reservation-otel-collector
     restart: unless-stopped
     profiles:
@@ -517,6 +518,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile_Jenkins
+    image: localhost/db_jenkins-master:latest
     container_name: jenkins-master
     restart: unless-stopped
     ports:
@@ -539,7 +541,7 @@ services:
       #- jenkins-data:/var/jenkins_home:Z
       - ./jenkins_data:/var/jenkins_home:Z
       # Repositorio del proyecto (read-only) para el checkout SCM de los pipelines
-      - /home/omardev/Documentos/ProyectosPersonales/JAVA/MassageReservation:/repo:ro,Z
+      - ../:/repo:ro,Z
       # Socket de Podman rootless mapeado como docker.sock para plugins de Jenkins
       # XDG_RUNTIME_DIR = /run/user/$(id -u) en Fedora rootless
       - ${XDG_RUNTIME_DIR:-/run/user/1000}/podman/podman.sock:/var/run/docker.sock:Z

@@ -89,7 +89,7 @@ app:
         - X-Total-Pages
       allow-credentials: true
     jwt:
-      access-token-expiration: 15m
+      access-token-expiration: 480m
       refresh-token-expiration: 2d
       access-public-key-path: classpath:keys/jwt-public.pem
       access-private-key-path: classpath:keys/jwt-private.pem
@@ -141,3 +141,9 @@ management:
     tracing:
       endpoint: ${MANAGEMENT_OTLP_TRACING_ENDPOINT:http://localhost:4317}
       transport: grpc
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      slo:
+        http.server.requests: 50ms,100ms,200ms,500ms,1s

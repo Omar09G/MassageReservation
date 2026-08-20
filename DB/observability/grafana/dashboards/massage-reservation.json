@@ -310,7 +310,7 @@
       "targets": [
         {
           "queryType": "traceql",
-          "query": "{ resource.service.name = \"massage-reservation-backend\" } | status = error",
+          "query": "{ resource.service.name = \"massage-reservation-backend\" && status = error }",
           "tableType": "traces",
           "limit": 50,
           "refId": "A"
@@ -450,13 +450,13 @@
       },
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_client_request_duration_seconds_bucket[5m])))",
-          "legendFormat": "HTTP client p95",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket[5m])))",
+          "legendFormat": "HTTP server p95",
           "refId": "A"
         },
         {
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(otelcol_exporter_send_batch_duration_seconds_bucket[5m])))",
-          "legendFormat": "exporter batch p95",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(otelcol_processor_batch_batch_send_size_bucket[5m])))",
+          "legendFormat": "collector batch p95",
           "refId": "B"
         }
       ],
@@ -485,6 +485,6 @@
   "timezone": "",
   "title": "Massage Reservation",
   "uid": "massage-reservation",
-  "version": 3,
+  "version": 100,
   "weekStart": ""
 }
