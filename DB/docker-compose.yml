@@ -198,7 +198,7 @@ services:
     security_opt:
       - label=disable
     healthcheck:
-      test: ["CMD-SHELL", "mongosh --quiet -u reservation -p reservation_secret_2026 --authenticationDatabase admin --eval 'db.runCommand({ping:1}).ok' | grep -q 1"]
+      test: ["CMD-SHELL", "mongosh --quiet -u reservation -p ${MONGO_PASSWORD:-reservation_secret_2026} --authenticationDatabase admin --eval 'db.runCommand({ping:1}).ok' | grep -q 1"]
       interval: 10s
       timeout: 5s
       retries: 10
